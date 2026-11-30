@@ -160,7 +160,7 @@ Sources: [Google code review guidance](https://google.github.io/eng-practices/re
 ## Model Choice
 
 - Prefer the default provider, the HelloFresh AI Model Router; its models work everywhere in pi (subagents, Explore) and prompt caching works on most of them.
-- Use native `google-vertex` for Vertex models. Direct Bedrock is not part of this setup.
+- Use native `google-vertex` for Vertex models. The supported providers are the router and native Vertex only.
 - Verify caching after any provider change: a warm trivial turn should show `cacheRead` above zero in usage.
 
 ## Background Processes

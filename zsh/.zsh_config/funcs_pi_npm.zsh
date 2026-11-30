@@ -54,6 +54,15 @@ pi-resources-patch() {
 	command node "$patcher" --check --package-dir "$PI_NPM_DIR/node_modules/context-mode"
 }
 
+# Apply and verify the reviewed core provider policy after Pi installs or updates.
+# The managed launcher then refuses an unpatched or unreviewed release.
+pi-providers-patch() {
+	emulate -L zsh
+	local patcher="$HOME/dotfiles/scripts/patch-pi-providers.mjs"
+	command node "$patcher" --apply || return
+	command node "$patcher" --check
+}
+
 # Update pi's extensions, then immediately audit-fix the result -- the
 # single command for the `pi update --extensions` -> vulnerabilities ->
 # fix loop that previously required knowing to cd into ~/.pi/agent/npm.

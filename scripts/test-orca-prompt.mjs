@@ -66,6 +66,7 @@ const contracts = [
   ['mode boundaries', 'Discovery stays read-only', 'Planning returns a plan, not edits', 'No code change can be the correct result'],
   ['bounded workers', 'at most two concurrent', 'self-contained brief', 'Do not split simultaneous alerts by alert count alone'],
   ['worktree ownership', 'separate wt-managed checkouts', 'Finish and verify setup before dispatching', 'Never use native Orca worktree creation or deletion'],
+  ['background focus', 'Keep spawned workers visible without moving my focus', 'Do not use focus or activation flags', 'briefly select a worker and switch back', 'A launch receipt does not prove sidebar visibility'],
   ['wake and recovery', 'end your turn and let Orca wake you', 'Do not poll, sleep, run watch loops', 'Do not blindly relaunch'],
   ['waiting report', 'Ending your turn is not finishing the workflow', 'Waiting for <count> worker(s)', 'safe_to_close: no', 'Do not offer optional next actions while workers are pending'],
   ['recovery anchor', 'Coordination: run <id>; task <id>; dispatch <id>; workspace <path>', 'Never invent missing IDs', 'Recover ownership before coordinating', 'Do not consume another coordinator'],

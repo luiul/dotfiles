@@ -199,10 +199,13 @@ test('cached, configured and ambient-auth providers cannot return on refresh', a
 });
 
 test('config, native, legacy and virtual registrations cannot restore excluded providers', async () => {
-  for (const id of ['amazon-bedrock', 'excluded-custom']) {
-    assert.throws(() => runtime.registerNativeProvider({ id }), /not supported/);
-    assert.throws(() => runtime.registerProvider(id, { apiKey: 'fixture', models: [model] }), /not supported/);
-    assert.throws(() => runtime.registerVirtualModel({ provider: id, id: 'virtual' }), /not supported/);
+  for (const id of ['amazon-bedrock', 'excluded-custom', 'llama.cpp']) {
+    runtime.registerNativeProvider({ id });
+    runtime.registerProvider(id, { apiKey: 'fixture', models: [model] });
+    runtime.registerVirtualModel({ provider: id, id: 'virtual' });
+    assert.equal(runtime.getProvider(id), undefined);
+    assert.equal(runtime.getRegisteredProviderConfig(id), undefined);
+    assert.equal(runtime.getRegisteredNativeProvider(id), undefined);
     runtime.unregisterProvider(id);
   }
   await runtime.refresh({ allowNetwork: false });
@@ -322,6 +325,16 @@ test('bundled CLI rejects explicit excluded selection without a model request', 
   assert.match(excluded.stderr, /not found|Unknown provider|No models|No model/i);
 });
 
+test('bundled startup keeps built-in extensions enabled without restoring excluded providers', async () => {
+  const fixture = path.join(root, 'registration-probe.ts');
+  fs.writeFileSync(fixture, `export default function(pi) { pi.on('session_start', (_event, ctx) => { const models = ctx.modelRegistry.getAll(); if (models.some(model => !['ai-model-router','google-vertex'].includes(model.provider))) throw new Error('Excluded provider returned'); ctx.ui.notify('REGISTRY_POLICY_READY', 'info'); }); }`);
+  const result = await run([path.join(pkg, 'dist/bundle/cli.js'), '--offline', '--no-skills', '--no-prompt-templates', '--no-context-files', '--no-mcp', '--no-tools', '--no-session', '--no-approve', '--mode', 'rpc', '-e', fixture], env, JSON.stringify({ id: 'ready', type: 'get_state' }) + '\n');
+  assert.equal(result.code, 0, result.stderr);
+  assert(!/Extension .*error|Failed to load|Excluded provider returned/.test(result.stdout + result.stderr), result.stdout + result.stderr);
+  const records = result.stdout.split('\n').filter(Boolean).map(JSON.parse);
+  assert(records.some(record => record.type === 'response' && record.id === 'ready' && record.success));
+});
+
 test('private Rex exercises both picker scopes, selection, resize and exit', { timeout: 70000 }, async () => {
   const driver = await RexTestDriver.start({ deadlineMs: 60000 });
   const fixture = path.join(root, 'fixture.ts');
@@ -338,7 +351,7 @@ test('private Rex exercises both picker scopes, selection, resize and exit', { t
     throw new Error('Terminal fixture readiness deadline exceeded\n' + capture());
   }
   try {
-    const host = driver.create({ command: ['/bin/sh', launcher, '--offline', '--no-extensions', '--no-skills', '--no-prompt-templates', '--no-context-files', '--no-mcp', '--no-tools', '--no-session', '-e', fixture], cwd: root, env, columns: 120, rows: 40 });
+    const host = driver.create({ command: ['/bin/sh', launcher, '--offline', '--no-skills', '--no-prompt-templates', '--no-context-files', '--no-mcp', '--no-tools', '--no-session', '-e', fixture], cwd: root, env, columns: 120, rows: 40 });
     const screen = () => driver.capture(host);
     capture = screen;
     const send = async command => { driver.text(host, command); await delay(100); driver.key(host, 'escape'); driver.key(host, 'enter'); };

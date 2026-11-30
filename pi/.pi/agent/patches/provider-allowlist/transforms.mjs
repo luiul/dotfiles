@@ -4,13 +4,16 @@ export const PROVIDERS = ['ai-model-router', 'google-vertex'];
 const allowed = 'new Set(["ai-model-router", "google-vertex"])';
 const check = id => `if (!${allowed}.has(${id})) throw new Error("Provider is not supported by this setup: " + ${id});`;
 const compactCheck = id => `if(!new Set(["ai-model-router","google-vertex"]).has(${id}))throw new Error("Provider is not supported by this setup: "+${id});`;
+// Built-in extensions register optional providers during startup. Ignore excluded registrations without failing startup.
+const skip = id => `if (!${allowed}.has(${id})) return;`;
+const compactSkip = id => `if(!new Set(["ai-model-router","google-vertex"]).has(${id}))return;`;
 export const replacements = {
   'dist/core/model-runtime.js': [
     ['builtinProviderCatalog.builtinProviders().map((provider) => {', `builtinProviderCatalog.builtinProviders().filter((provider) => ${allowed}.has(provider.id)).map((provider) => {`],
     ['    recomposeProvider(providerId) {\n', `    recomposeProvider(providerId) {\n        // Apply before composition, auth and refresh. Config, cache and extensions cannot restore excluded providers.\n        if (!${allowed}.has(providerId)) {\n            this.models.deleteProvider(providerId);\n            return undefined;\n        }\n`],
-    ['    registerNativeProvider(provider) {\n', `    registerNativeProvider(provider) {\n        ${check('provider.id')}\n`],
-    ['    registerProvider(providerId, config) {\n', `    registerProvider(providerId, config) {\n        ${check('providerId')}\n`],
-    ['    registerVirtualModel(definition) {\n', `    registerVirtualModel(definition) {\n        ${check('definition.provider')}\n`],
+    ['    registerNativeProvider(provider) {\n', `    registerNativeProvider(provider) {\n        ${skip('provider.id')}\n`],
+    ['    registerProvider(providerId, config) {\n', `    registerProvider(providerId, config) {\n        ${skip('providerId')}\n`],
+    ['    registerVirtualModel(definition) {\n', `    registerVirtualModel(definition) {\n        ${skip('definition.provider')}\n`],
   ],
   'dist/core/agent-session.js': [
     ['this._scopedModels = config.scopedModels ?? [];', `this._scopedModels = (config.scopedModels ?? []).filter(({ model }) => ${allowed}.has(model.provider));`],
@@ -25,9 +28,9 @@ export const replacements = {
   'dist/bundle/chunks/chunk-4RDFYA35.js': [
     ['providers=builtinProviders().map(', 'providers=builtinProviders().filter(provider=>new Set(["ai-model-router","google-vertex"]).has(provider.id)).map('],
     ['recomposeProvider(providerId){let provider=', 'recomposeProvider(providerId){if(!new Set(["ai-model-router","google-vertex"]).has(providerId)){this.models.deleteProvider(providerId);return}let provider='],
-    ['registerNativeProvider(provider){', `registerNativeProvider(provider){${compactCheck('provider.id')}`],
-    ['registerProvider(providerId,config){', `registerProvider(providerId,config){${compactCheck('providerId')}`],
-    ['registerVirtualModel(definition){', `registerVirtualModel(definition){${compactCheck('definition.provider')}`],
+    ['registerNativeProvider(provider){', `registerNativeProvider(provider){${compactSkip('provider.id')}`],
+    ['registerProvider(providerId,config){', `registerProvider(providerId,config){${compactSkip('providerId')}`],
+    ['registerVirtualModel(definition){', `registerVirtualModel(definition){${compactSkip('definition.provider')}`],
   ],
   'dist/bundle/chunks/chunk-Q6QBNASS.js': [
     ['this._scopedModels=config.scopedModels??[]', 'this._scopedModels=(config.scopedModels??[]).filter(({model})=>new Set(["ai-model-router","google-vertex"]).has(model.provider))'],

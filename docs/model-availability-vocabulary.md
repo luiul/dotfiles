@@ -17,7 +17,7 @@ The router uses `AI_MODEL_ROUTER_API_KEY` (environment or the gitignored `.env`)
 
 ## Supported providers
 
-The managed Pi runtime permits only `ai-model-router` and native `google-vertex`. The version-checked patch filters providers before catalog refresh and registry composition. Config, cached catalogs, and provider extensions cannot restore another provider. Both picker scopes, exact model lookup, and runtime-backed workers use that registry. Explicit SDK model overrides for another provider are rejected.
+The managed Pi runtime permits only `ai-model-router` and native `google-vertex`. The version-checked patch filters providers before catalog refresh and registry composition. Config, cached catalogs, and provider extensions cannot restore another provider. Both picker scopes, exact model lookup, and runtime-backed workers use that registry. Explicit SDK model overrides for another provider are rejected. Excluded provider registrations are ignored before reading their config or running refresh hooks. This lets Pi's optional built-in extensions load without restoring their providers or failing startup.
 
 Direct provider overrides, region maps, and shell helpers remain retired. Router routes keep their upstream metadata, regardless of the router's backing service. Historical sessions and spend records remain unchanged. An old saved provider selection falls back through Pi's normal model restoration, without deleting history. Shared AWS access and credentials are not changed.
 

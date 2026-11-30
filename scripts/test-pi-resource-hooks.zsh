@@ -66,3 +66,17 @@ pi-extensions-upgrade >/dev/null 2>&1 || result=$?
 check_calls 4
 print 'PASS verification failure blocks success'
 print 'ALL PASS resource update hooks'
+: > "$CALL_LOG"
+printf '#!/bin/sh\nprintf "node %%s\\n" "$*" >> "$CALL_LOG"\n' > "$work/bin/node"
+pi-providers-patch >/dev/null
+[[ $(wc -l < "$CALL_LOG" | tr -d ' ') == 2 ]]
+grep -q '^node .*patch-pi-providers.mjs --apply$' "$CALL_LOG"
+grep -q '^node .*patch-pi-providers.mjs --check$' "$CALL_LOG"
+print 'PASS provider policy maintenance applies then verifies'
+printf '#!/bin/sh\nprintf "node %%s\\n" "$*" >> "$CALL_LOG"\nexit 6\n' > "$work/bin/node"
+: > "$CALL_LOG"
+result=0
+pi-providers-patch >/dev/null 2>&1 || result=$?
+[[ "$result" == 6 ]]
+[[ $(wc -l < "$CALL_LOG" | tr -d ' ') == 1 ]]
+print 'PASS provider patch failure stops maintenance'

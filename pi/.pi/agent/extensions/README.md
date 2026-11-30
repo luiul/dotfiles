@@ -252,7 +252,7 @@ The terminal tests use private Rex and a local provider, with no user terminal o
 `status-bar.ts` replaces the footer with three rows. Terminals below 80 columns use four rows so the model and context have separate space. `/statusbar` toggles it.
 
 - Checkout row: repository, worktree (`main` for the main checkout), branch, and subdirectory stay left. Bold cost, optional traffic totals, changed files, ahead, behind, and the active `working` timer stay right. When `close-status.ts` is loaded and Pi settles, the reported closing label replaces the timer. Linked checkouts whose folder matches the repository use their parent folder as the worktree name.
-- Runtime row: model followed immediately by `[provider]`, short picker role, and thinking level stay left. Context tokens and `until compact` stay right. Role-based picker names use the canonical model ID without the long purpose text. Other models keep friendly names; Bedrock keeps its raw model ID so the invocation region stays visible. Narrow terminals put model left and role/thinking right on one row, then context left and compaction headroom right on the next row.
+- Runtime row: model followed immediately by `[provider]`, short picker role, and thinking level stay left. Context tokens and `until compact` stay right. Role-based picker names use the canonical model ID without the long purpose text. Other models keep friendly names. Narrow terminals put model left and role/thinking right on one row, then context left and compaction headroom right on the next row.
 - Session row: full UUID and optional session name stay left. Extension statuses and last-turn cache hit rate stay right.
 - The model uses bold accent text. The repository or directory fallback and cost use bold neutral text. The provider, short role, and full session UUID use muted text. Labels and cumulative traffic stay dim. The same style hierarchy applies when text shortens.
 - Color shows meaning, not model brand. Healthy context usage stays neutral. Changed files and the working timer use warning; the timer uses error from 10 minutes, matching Canopy. Compaction pressure uses warning from 75% of the usable window and error from 95%. Cache hits use success from 80%, muted from 50%, and dim below 50%. Thinking keeps Pi's native reasoning-level colors. Extension statuses keep their own colors.
@@ -290,18 +290,13 @@ The render benchmark runs both real footer render methods in the installed Node 
 
 The idle benchmark compares two isolated real Pi hosts across seven alternating five-second slices. It records host CPU, RSS, ANSI log bytes, and Git launches. CPU resolution is 10ms; zero means below that resolution. Both hosts use logging, so this is an idle diagnostic, not primary timing. Startup has one sample per variant and cannot prove a startup speed change. All benchmark hosts and temporary files have bounded cleanup.
 
-## Bedrock pricing overrides
+## Model providers
 
-`pi/.pi/agent/models.json` contains official Bedrock pricing overrides for 54 currently enabled model IDs whose family rates were verified against AWS sources. Route and regional differences are preserved where represented by the installed pi catalog. Configured IDs without verified official pricing are intentionally absent and render as unknown rather than free. Pi reads these natively for its built-in cost display; no extension is involved. The same file also defines the `ai-model-router` provider, so do not delete it.
+The maintained setup uses HelloFresh's `ai-model-router` and native `google-vertex`. Dedicated direct Bedrock extensions, pricing overrides, region maps, and `/sso` are retired. Shared AWS CLI support remains independent. Stock Pi still includes its built-in Bedrock catalog; this setup does not suppress it.
 
+Verify the maintained config with `node scripts/test-retired-bedrock.mjs`. Historical accounting evidence remains unchanged.
 
-## AWS SSO auto-refresh (Bedrock only)
-
-`aws-sso-refresh.ts` keeps the `sso-bedrock` AWS SSO session valid so Bedrock model calls never fail with an expired-token error. It validates via `aws sts get-caller-identity` and refreshes through `aws sso login` (browser flow) when needed.
-
-Fully lazy: nothing runs at startup or on model select. The only automatic check is `before_agent_start`, and only when the selected model is on `amazon-bedrock` (throttled to one STS probe per 5 minutes), so an expired session triggers the browser login right before the one call that needs it, never earlier. Sessions on any other provider, such as the AI Model Router, never pay the ~1s probe and never get a surprise browser login. Concurrent processes share one login through a lockfile in tmpdir, and one retry absorbs transient STS failures under contention. `/sso` forces a refresh on demand. The user barely uses Bedrock with pi (AI Model Router is the default), so eager login was removed entirely.
-
-Verification: `bun scripts/test-aws-sso-refresh-extension.ts` (mock harness + fake `aws` binary, asserts no startup/model_select handlers and login only at turn time). Live: put a logging fake `aws` first in PATH, run `pi --no-extensions -e ~/.pi/agent/extensions/aws-sso-refresh.ts --thinking off -p ok` (router default, expect no logged call), then again with `--provider amazon-bedrock --model eu.anthropic.claude-haiku-4-5-20251001-v1:0` and an expired fake state (expect `sts get-caller-identity` x2 then `sso login` x1, no browser).
+Run `node scripts/test-model-guide-live.mjs --startup-only` for a private Rex startup check. It copies the source model projection into a temporary agent directory and loads the source footer, image cap, and model guide explicitly. Local provider fixtures supply router and Vertex availability without vendor calls. The check covers startup scope, router default, Vertex selection and effort, command discovery, image-cap scope, resize, and clean exit. It does not prove real authentication or transport. Live settings and links stay unchanged.
 
 ## Slack auth recovery (HelloFresh): retired
 
@@ -379,7 +374,7 @@ The current replay evidence supports the new defaults. Across the captured obser
 
 Before each LLM call, the `context` handler counts image parts across the transcript. Over the cap, it keeps the most recent 8 images and replaces the oldest ones with a text placeholder naming the source path (resolved from the matching `toolCall` arguments, e.g. the `read` tool's path), so the model knows an image existed and can re-read it. The `context` event is request-local: pi restores the transcript afterward, so session logs keep every image and only the outgoing request is trimmed. Originals are never mutated; changed messages are shallow copies.
 
-- Scope: only models on the `ai-model-router` provider. Direct Bedrock and others keep full image history. No model, no trimming.
+- Scope: only models on the `ai-model-router` provider. Native Vertex and other providers keep full image history. No model, no trimming.
 - Cap: 8, override with `PI_IMAGE_CAP_MAX=<n>` (also used by the tests). `/image-cap` shows the active cap and whether the current model is scoped.
 - One TUI notice per changed drop count, not per request: within a run the same images are trimmed on every LLM call, so per-request notices would spam. Subagent and print sessions trim silently (`ctx.hasUI` guard).
 - Handlers are wrapped in try/catch: a trimming bug can never break the request chain; worst case the pre-existing 400 behavior returns.
@@ -391,42 +386,6 @@ bun scripts/test-router-image-cap.ts
 ```
 
 The mock harness covers cap math (keep the N most recent), placeholder text and source paths, provider scoping, transcript immutability, notify dedupe, string content, and the env override. Live check: `pi --no-extensions -e ~/.pi/agent/extensions/router-image-cap.ts --thinking off -p 'Reply with only the word COUNTED.' @img1.png ... @img11.png` in a dir with 11 tiny PNGs. Without the extension that request 400s with the exact Baseten error; with it, the model replies (verified 2026-10-15 against the live router).
-
-## Bedrock GPT 5.6 reasoning
-
-`bedrock-openai-reasoning.ts` is a compatibility extension for OpenAI GPT 5.6 models invoked through Amazon Bedrock's Converse API.
-
-### Why it exists
-
-Pi 1.6.0 sends GPT reasoning fields natively for enabled thinking levels. The extension no longer duplicates those mappings or overrides model-specific native mappings. Thinking `off` still omits reasoning fields natively, so the extension keeps the legacy explicit `none` request until its removal is verified against Bedrock.
-
-### How it works
-
-Before each provider request, the extension checks for the `bedrock-converse-stream` API and an `openai.gpt-5.6-` model ID. Only when effective thinking is `off`, it merges this field into the Converse payload:
-
-```json
-{
-  "additionalModelRequestFields": {
-    "reasoning": {
-      "effort": "none"
-    }
-  }
-}
-```
-
-Enabled thinking levels stay owned by Pi. The compatibility path preserves existing request fields and never mutates the source payload. Other APIs and models remain untouched.
-
-### After changing the thinking level
-
-Use `/reload` after installing or editing the extension. Then select the desired thinking level and send a prompt. The current effective level is available to shell commands as `PI_REASONING_LEVEL`.
-
-### Verification
-
-```sh
-node scripts/test-bedrock-reasoning.mjs
-```
-
-The check loads the current managed Pi runtime, captures native Bedrock payloads before transport and verifies the compatibility path. It makes no network request and needs no credentials. It does not prove Bedrock accepts omission instead of explicit `none`, so the `off` compatibility path remains.
 
 ## Open cwd in VS Code
 
@@ -441,9 +400,9 @@ Custom extensions live in this repository, not inside installed Pi packages. A n
 1. Run current-runtime regression checks before changing version guards.
 2. Use `pi-extensions-upgrade` for package updates. It audits the result and restores and verifies the pinned context-mode patch, including partial-failure paths.
 3. After a direct package update or reinstall, run `pi-resources-patch`.
-4. Run `node scripts/test-bedrock-reasoning.mjs` to check native reasoning fields before transport.
+4. Run `node scripts/test-retired-bedrock.mjs` to check maintained provider config.
 5. Run `/reload` only when the session is idle, or restart it after its task is complete.
 
-Do not edit installed runtime files by hand or run the retired web-access and peer-dependency repair scripts. The updated upstream packages no longer need those repairs. Do not drop the remaining Bedrock `off` shim until omission and explicit `none` have been verified as equivalent.
+Do not edit installed runtime files by hand or run the retired web-access and peer-dependency repair scripts. The updated upstream packages no longer need those repairs.
 
 The active Hermes package is an immutable hardened copy. Updating the disabled npm Hermes package does not update that copy. Use the reviewed rolling-copy helper for a new revision and verify future-session selection separately. Context-mode remains pinned until its resource safeguards have been ported and tested against a newer release.

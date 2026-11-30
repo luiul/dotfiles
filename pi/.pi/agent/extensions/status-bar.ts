@@ -447,11 +447,10 @@ export default function (pi: ExtensionAPI) {
 					};
 					// Picker role descriptions are not model identities. Keep the canonical
 					// id for these names and show only their short role as optional metadata.
-					// Bedrock also keeps its raw id, including the invocation region.
 					const role = m?.name?.match(/^(Daily|Code|Think|Budget|Quick|Vision|Helper)\s*\|/)?.[1];
 					const model = !m
 						? "no model"
-						: m.provider === "amazon-bedrock" || role
+						: role
 							? m.id
 							: (m.name ?? m.id);
 					const think = thinkingTag();

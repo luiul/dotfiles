@@ -160,7 +160,7 @@ Sources: [Google code review guidance](https://google.github.io/eng-practices/re
 ## Model Choice
 
 - Prefer the default provider, the HelloFresh AI Model Router; its models work everywhere in pi (subagents, Explore) and prompt caching works on most of them.
-- Exception: for Claude work, use the direct Bedrock ids (`eu.anthropic.claude-*`, `us.anthropic.claude-*`), not the router's `claude-*` ids. The router's OpenAI-compatible API does not pass Anthropic prompt caching through, so router Claude turns pay full input price every turn (~8x on a 30K prompt). Direct Bedrock caches (first turn pays a write premium, later turns read the cache).
+- Use native `google-vertex` for Vertex models. Direct Bedrock is not part of this setup.
 - Verify caching after any provider change: a warm trivial turn should show `cacheRead` above zero in usage.
 
 ## Background Processes

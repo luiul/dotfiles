@@ -5,9 +5,6 @@
     "ai-model-router/GPT-6 Luna"
   ],
   "llmThinkingOverride": "off",
-  "childExtensionPaths": [
-    "/Users/luis.aceituno/.pi/agent/extensions/aws-sso-refresh.ts"
-  ],
   "quickCheckOnOpen": false,
   "sessionRetentionDays": 60
 }

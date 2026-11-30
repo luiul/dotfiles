@@ -9,17 +9,17 @@ The [grove README](https://github.com/luiul/grove#vocabulary) defines the terms:
 ## Files and ownership
 
 - `~/projects/personal/grove/store.json`: the incremental database, committed to the grove repo. A model once validated is never probed again.
-- `pi/.pi/agent/models.json`: the projection grove writes (its live file is stowed). Two parts are grove-owned: `providers["ai-model-router"].models` and the top-level `grove` key (the Bedrock region map). Everything else is curated by hand, for example the `amazon-bedrock` cost overrides.
+- `pi/.pi/agent/models.json`: the projection grove writes (its live file is stowed). Grove owns only `providers["ai-model-router"].models`. Its migration cleanup removes `grove.bedrock` and obsolete `grove.generatedAt`; it preserves unrelated custom metadata. The dotfiles migration separately removes the retired provider overrides. Native Vertex overrides remain curated by hand. The maintained projection must not restore `providers["amazon-bedrock"]` or `grove.bedrock`.
 - `~/.pi/agent/settings.json` is Pi's live file. `pi/.pi/agent/settings.json` is the tracked snapshot, not a Stow symlink. grove never touches either. Save defaults or scope in Pi, then copy the live file to the snapshot.
 - `~/projects/personal/grove/overlay.json` holds curated per-model fields (display names, corrections) merged into the projection. It replaces the old hand-maintained `model-registry.json`, which is deleted.
 
-The router uses `AI_MODEL_ROUTER_API_KEY` (environment or the gitignored `.env`). Bedrock uses the `sso-bedrock` AWS profile. Never commit resolved credentials. grove never runs `aws sso login` automatically.
+The router uses `AI_MODEL_ROUTER_API_KEY` (environment or the gitignored `.env`). Native `google-vertex` uses Google credentials. Never commit resolved credentials. Pi has no dedicated AWS SSO refresh or region-switching extension.
 
-## Region coverage
+## Retired direct setup
 
-grove fetches and probes only the configured region allowlist (default: eu-west-1, us-east-1, ap-northeast-1, ap-southeast-2). A region-prefix hint is not proof of where a call works; the probe records the region that succeeded.
+Direct Bedrock provider overrides, region maps, and shell helpers are retired from this setup. Stock Pi can still recognize Bedrock through its built-in catalog and ambient AWS credentials. Removing local setup does not disable upstream support or change shared AWS access.
 
-The Pi region extension switches `AWS_REGION` from the `grove` key on session start and model selection. Unknown IDs fall back to the map's default region. The map does not change `enabledModels`.
+Run `node scripts/test-retired-bedrock.mjs` after updating projections or model roles. It rejects retired config and helpers while checking that router and Vertex remain configured. Historical spend and probe records remain unchanged.
 
 ## History
 

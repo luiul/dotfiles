@@ -103,8 +103,8 @@ const { default: ext } = await import(EXT);
 	check("under cap no notify", notes.length === 0);
 
 	// Unscoped provider: untouched.
-	({ result, notes } = await pi.fire("context", transcript(), "amazon-bedrock"));
-	check("bedrock provider untouched", result === undefined && notes.length === 0);
+	({ result, notes } = await pi.fire("context", transcript(), "google-vertex"));
+	check("Vertex provider untouched", result === undefined && notes.length === 0);
 
 	// No model at all: untouched.
 	({ result } = await pi.fire("context", transcript(), undefined));
@@ -145,9 +145,9 @@ const { default: ext } = await import(EXT);
 	const notesCmd: string[] = [];
 	const notify = (msg: string, level: string) => notesCmd.push(`${level}:${msg}`);
 	await pi.commands["image-cap"]("", { model: { provider: "ai-model-router" }, ui: { notify } });
-	await pi.commands["image-cap"]("", { model: { provider: "amazon-bedrock" }, ui: { notify } });
+	await pi.commands["image-cap"]("", { model: { provider: "google-vertex" }, ui: { notify } });
 	check("/image-cap scoped shows the cap", notesCmd.some((n) => n.includes("Image cap: 8 per request") && n.includes("ai-model-router")));
-	check("/image-cap unscoped says inactive", notesCmd.some((n) => n.includes("inactive") && n.includes("amazon-bedrock")));
+	check("/image-cap unscoped says inactive", notesCmd.some((n) => n.includes("inactive") && n.includes("google-vertex")));
 
 	// String content (non-array) must not break the walker.
 	({ result } = await pi.fire("context", [{ role: "user", content: "plain", timestamp: 1 }, ...transcript()], "ai-model-router"));

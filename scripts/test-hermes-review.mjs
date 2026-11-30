@@ -19,6 +19,7 @@ const script = fileURLToPath(import.meta.url);
 const repo = dirname(dirname(script));
 const candidatePath = process.env.HERMES_TEST_CONFIG ?? join(repo, 'pi/.pi/agent/hermes-memory-config.json');
 const reviewConfig = JSON.parse(readFileSync(candidatePath, 'utf8'));
+assert(!Object.hasOwn(reviewConfig, 'childExtensionPaths'), 'Router memory review must not load retired auth extensions');
 const modelReference = reviewConfig.llmModelOverride;
 const modelId = modelReference.slice(modelReference.indexOf('/') + 1);
 const fallbackReference = reviewConfig.llmFallbackModels[0];

@@ -102,11 +102,13 @@ All profiles use the `[sso-session hfsso]` block, so a single login covers them 
 
 | Profile | Account | Role | Use |
 | --- | --- | --- | --- |
-| `sso-bedrock` | `951719175506` bedrock1 | `bedrock-user` | Amazon Bedrock |
+| `sso-bedrock` | `951719175506` bedrock1 | `bedrock-user` | Historical account reference, retired from the maintained local setup |
 | `sso-bi` | `985437859871` main-bi | `developer` | **default for data work**; the SCM analytics + datalake S3 buckets |
 | `sso-bi-developer` | `985437859871` main-bi | `BIDeveloper` | same S3 access as `sso-bi` |
 | `sso-bi-poweruser` | `985437859871` main-bi | `PowerUserAccess` | broader main-bi access |
 | `sso-it` | `489198589229` main-it | `main-it-developer` | main-it account |
+
+The `sso-bedrock` row is a historical account record only. Do not recreate that profile or use it for Pi setup.
 
 Discover what's available with the cached token:
 
@@ -137,4 +139,4 @@ aws s3 cp s3://<bucket>/<key> - | head -c 400          # peek at object contents
 
 - The `sensitive` bucket cannot be inspected from any CLI profile (bucket-policy deny). To confirm raw formats there, read the pipeline `.conf` (`input.format`) or ask the pipeline owner; don't expect S3 list/get to work.
 - A `NoSuchBucket` error means the env/name is wrong; an `AccessDenied` with "explicit deny in a resource-based policy" means the bucket exists but the role is blocked by policy (different from "no identity-based policy allows", which is a missing grant).
-- Set `AWS_PROFILE` once per session instead of repeating `--profile`; it's already exported to `sso-bedrock` by default in the shell, so override it explicitly for data work.
+- Set `AWS_PROFILE` once per session instead of repeating `--profile`. `awslogin` falls back to `sso-bi` when it is unset; an explicit profile or existing environment value takes precedence.

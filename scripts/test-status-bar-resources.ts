@@ -594,8 +594,8 @@ if (baselineCode) {
 		const rendered = text(80);
 		assert.ok(rendered.includes("[ai-model-router]") && rendered.includes("…"));
 		assert.ok(rendered.includes("working 3s") && rendered.includes("until compact 82k"));
-		state.ctx.model = { id: "eu.anthropic.claude-sonnet-4-6", name: "Sonnet", provider: "amazon-bedrock" };
-		assert.ok(text(200).includes("eu.anthropic.claude-sonnet-4-6 [amazon-bedrock]"));
+		state.ctx.model = { id: "gemini-4-argon", name: "Argon", provider: "google-vertex" };
+		assert.ok(text(200).includes("Argon [google-vertex]"));
 	});
 	check("width fast-path does not retain theme or status text between renders", () => {
 		const before = state.footer.render(200);
@@ -619,16 +619,16 @@ if (baselineCode) {
 			assert.ok(rendered.includes("context 30k/128k") && rendered.includes("until compact 82k"));
 			assert.ok(state.footer.render(width).every((r: string) => visibleWidth(r) <= width));
 		}
-		state.ctx.model = { id: "eu.anthropic.claude-sonnet-4-6", name: "Sonnet", provider: "amazon-bedrock" };
-		assert.ok(text(90).includes("thinking high") && text(90).includes("[amazon-bedrock]"));
+		state.ctx.model = { id: "gemini-4-argon", name: "Argon", provider: "google-vertex" };
+		assert.ok(text(90).includes("thinking high") && text(90).includes("[google-vertex]"));
 		state.ctx.model = saved;
 	});
 	check("narrow model identity wins over thinking when both cannot fit", () => {
 		const saved = state.ctx.model;
-		state.ctx.model = { id: "eu.anthropic.claude-sonnet-4-6", name: "Sonnet", provider: "amazon-bedrock" };
+		state.ctx.model = { id: "long-vision-model-fixture", name: "Vision | Images, scans and floorplans", provider: "google-vertex" };
 		for (const width of [20, 30, 31]) {
 			const row = strip(state.footer.render(width)[1]);
-			assert.ok(row.includes("…") && row.includes("[amazon-bedrock]"), `${width}: ${row}`);
+			assert.ok(row.includes("…") && row.includes("[google-vertex]"), `${width}: ${row}`);
 			assert.ok(!row.includes("thinking"));
 		}
 		state.ctx.model = saved;
@@ -661,7 +661,7 @@ if (baselineCode) {
 	check("missing model has a clear fallback without a fake provider", () => {
 		const saved = state.ctx.model;
 		(state.ctx as any).model = undefined;
-		assert.ok(text(200).includes("no model") && !text(200).includes("[amazon-bedrock]"));
+		assert.ok(text(200).includes("no model") && !text(200).includes("[google-vertex]"));
 		state.ctx.model = saved;
 	});
 	check("provider and session identity follow current context without restart", () => {
@@ -737,7 +737,7 @@ if (baselineCode) {
 		assertStyle(rows[2], "80%", "success");
 	});
 	check("truncated models retain bold accent without leaking into the provider or context", () => {
-		state.ctx.model = { id: "eu.anthropic.claude-sonnet-4-6", name: "Sonnet", provider: "amazon-bedrock" };
+		state.ctx.model = { id: "gemini-4-argon", name: "Vision | Images, scans and floorplans", provider: "google-vertex" };
 		for (const width of [20, 31, 36, 60, 79, 80, 90, 139, 140, 200]) {
 			const row = state.footer.render(width)[1];
 			const cells = styledCells(row);
@@ -747,7 +747,7 @@ if (baselineCode) {
 			assert.ok(end > bracket);
 			assert.ok(cells.slice(0, bracket).filter(c => c.text !== " ").every(c => c.color === colors.accent && c.bold), `Model styling at ${width}: ${JSON.stringify(row)}`);
 			assert.ok(cells.slice(bracket, end + 1).every(c => c.color === colors.muted && !c.bold), `Provider styling at ${width}`);
-			if (width >= 36) assertStyle(row, "eu.", "accent", true);
+			if (width >= 36) assertStyle(row, "gem", "accent", true);
 			if (strip(row).includes("context")) assertStyle(row, "context ", "dim");
 		}
 		state.ctx.model = { id: "model-id", name: "Model Name", provider: "router" };

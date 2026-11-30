@@ -106,7 +106,7 @@ Snapzy rewrites `~/.config/snapzy/config.toml` with atomic saves (write temp + r
 
 ## AWS
 
-The `aws` package stows `~/.aws/config` (used by the `aws-sso-refresh` pi extension via `AWS_PROFILE=sso-bedrock`). The real `aws/.aws/config` is gitignored because it contains an AWS account ID and the corporate SSO portal URL; only `aws/.aws/config.example` (placeholders) is tracked. On a fresh machine, copy the example to `aws/.aws/config`, fill in real values, then stow. See `aws/README.md`.
+The `aws` package stows `~/.aws/config` for shared AWS CLI and SSO use. `awslogin` defaults to `sso-bi` when `AWS_PROFILE` is unset. The real `aws/.aws/config` is gitignored because it contains an AWS account ID and the corporate SSO portal URL; only `aws/.aws/config.example` (placeholders) is tracked. On a fresh machine, copy the example to `aws/.aws/config`, fill in real values, then stow. See `aws/README.md`.
 
 ## VS Code
 
@@ -120,7 +120,7 @@ The `vscode` package stows `settings.json`, `keybindings.json`, and `extensions.
 
 `pi-hermes-memory` uses direct review calls through `ai-model-router/GLM 5.3 Flash`, with `ai-model-router/GPT-6 Luna` as its fallback. Thinking stays off for background maintenance. The config lives at `pi/.pi/agent/hermes-memory-config.json`, stowed to `~/.pi/agent/hermes-memory-config.json`. Model references use current router IDs, not retired technical IDs.
 
-The AWS SSO refresh extension remains available to isolated child calls. Review transport and fallback settings do not change the main session model or its prompt cache. The separate [memory hardening setup](docs/pi-memory-hardening.md) preserves user and tool evidence and limits background review batches. Its activation has separate checks; these model settings do not apply that patch.
+Review transport and fallback settings do not change the main session model or its prompt cache. The separate [memory hardening setup](docs/pi-memory-hardening.md) preserves user and tool evidence and limits background review batches. Its activation has separate checks; these model settings do not apply that patch.
 
 ## Pi Subagents
 
@@ -130,7 +130,7 @@ The helper excludes `canopy-status`, since SDK subagents share their parent's pr
 
 ## Pi Model Picker
 
-The global picker opens with seven scoped favorites. New sessions start on router Sol 6.2 medium. The apartment project inherits the same scope but keeps Argon high as its visual-task default. Resumed sessions retain their saved model.
+The global picker opens with seven scoped favorites. New sessions start on router Sol 6.1 medium. The apartment project inherits the same scope but keeps Argon high as its visual-task default. Resumed sessions retain their saved model.
 
 Roles are short display names on existing model records. Pi shows each role and purpose beside the canonical model ID. They add no provider, extension, request, duplicate ID, or ranking system. Open `/model` or press `Ctrl+L`, then type a model or role. Tab switches between scoped favorites and all authenticated models. `/thinking` or `Shift+Tab` changes effort without changing model.
 
@@ -146,11 +146,13 @@ Roles are short display names on existing model records. Pi shows each role and 
 
 Sol 6.1 medium is the startup model and Think favorite. Terra high remains the Daily alternative. GLM remains the measured budget alternative, and Luna is for bounded work. Helper is not a deep code reviewer. Other specialists remain under Tab → all. Use exact provider/model IDs to select a specific route. If editor autocomplete expands a filter before submission, press Escape before Enter.
 
-Grove owns router display names through its `overlay.json`. Bedrock and Vertex names use `modelOverrides` entries. The Sol global Bedrock profile can route requests worldwide. Check data residency rules before using it for work. Keep canonical IDs in settings and worker config. Direct Bedrock Sonnet remains a manual independent reviewer, not an automatic extra call. See [model value checks](docs/pi-model-value.md) for matched costs, acceptance checks, and limits.
+Grove owns router display names through its `overlay.json`. Native Vertex names use `modelOverrides` entries. Keep canonical IDs in settings and worker config. Direct Bedrock setup, region helpers, and SSO auto-refresh are retired. Stock Pi can still recognize its built-in Bedrock catalog through ambient AWS credentials; this setup does not suppress upstream providers. See [model value checks](docs/pi-model-value.md) for historical matched costs, acceptance checks, and limits.
 
 ## Pi Web Search
 
 `pi/.pi/agent/web-search.json` keeps the normal workflow at `none`, so search adds no automatic summary model call. Provider selection and fallback stay automatic. Explicit summary workflows use `GLM 5.3 Flash:off`; curator query rewriting uses `GPT-6 Luna:low`. Preserve source prices, dates, versions, and URLs. Do not send private project details to public search.
+
+Config discovery checks `PI_CODING_AGENT_DIR` first. Otherwise, when `XDG_CONFIG_HOME` is set, `$XDG_CONFIG_HOME/pi/web-search.json` can shadow the maintained agent config. Without that variable, `~/.pi/agent/web-search.json` takes priority over the legacy `~/.pi/web-search.json`. Run `node scripts/test-retired-bedrock.mjs --live` in the intended shell after deployment to check the effective model selectors without printing credentials. Merge only reviewed model keys into private config, and preserve other values.
 
 A configured summary failure uses the package's deterministic fallback. Search evidence and final task decisions remain with the main agent.
 

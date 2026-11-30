@@ -1,16 +1,8 @@
 # aws
 
-Stows `~/.aws/config` (the AWS CLI / SSO profile config). Pairs with the
-`aws-sso-refresh` pi extension, which authenticates Bedrock using
-`AWS_PROFILE=sso-bedrock`.
+Stows `~/.aws/config` for shared AWS CLI and SSO use. Pi uses HelloFresh's AI Model Router and native Vertex, not AWS credentials.
 
-All profiles share one `[sso-session hfsso]` block, so a single
-`aws sso login --profile <any>` authorizes every profile. Profiles:
-`sso-bedrock` (Bedrock), `sso-bi` / `sso-bi-developer` / `sso-bi-poweruser`
-(main-bi: SCM analytics + datalake S3, `sso-bi` is the default for data work),
-and `sso-it` (main-it). See the HelloFresh AGENTS.md "AWS CLI" section for the
-S3 access map (the `*-sensitive` SCM bucket is policy-denied to all human SSO
-roles).
+All profiles share one `[sso-session hfsso]` block, so a single `aws sso login --profile sso-bi` starts their shared session. Each profile still uses its own role permissions. Profiles: `sso-bi` / `sso-bi-developer` / `sso-bi-poweruser` (main-bi: SCM analytics + datalake S3) and `sso-it` (main-it). `awslogin` uses `AWS_PROFILE` when set, otherwise `sso-bi`. See the HelloFresh AGENTS.md "AWS CLI" section for the S3 access map (the `*-sensitive` SCM bucket is policy-denied to all human SSO roles).
 
 ## Secrets
 

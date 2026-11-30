@@ -18,7 +18,7 @@
  * the session log keeps every image and only the outgoing request is trimmed.
  *
  * Scope: only models on the configured providers (default: `ai-model-router`).
- * Direct Bedrock and other providers keep their full image history.
+ * Native Vertex and other providers keep their full image history.
  *
  * One TUI notice per changed drop count, not per request: within a run the
  * same images are trimmed on every LLM call, so per-request notices would

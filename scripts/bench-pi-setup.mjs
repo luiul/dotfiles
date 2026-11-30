@@ -24,7 +24,7 @@ assert.equal(version, '1.6.0', 'Reverify the fixture before testing another Pi r
 const cli = join(homedir(), '.pi/agent/install/releases', version, 'node_modules/@earendil-works/pi-coding-agent/dist/cli.js');
 const contextMode = join(homedir(), '.pi/agent/npm/node_modules/context-mode');
 const root = mkdtempSync(join(tmpdir(), 'pi-setup-bench-'));
-const extensions = ['aws-sso-refresh.ts', 'bedrock-openai-reasoning.ts', 'bedrock-region-sync.ts', 'router-image-cap.ts', 'zen.ts', 'session-title.ts', 'status-bar.ts', 'zsh-bang.ts', 'rtk.ts', 'close-status.ts', 'gui-environment.ts', 'scoped-agent-context.ts', 'filechanges.ts', 'code-blocks/index.ts', 'model-guide.ts', 'resource-budget.ts'];
+const extensions = ['router-image-cap.ts', 'zen.ts', 'session-title.ts', 'status-bar.ts', 'zsh-bang.ts', 'rtk.ts', 'close-status.ts', 'gui-environment.ts', 'scoped-agent-context.ts', 'filechanges.ts', 'code-blocks/index.ts', 'model-guide.ts', 'resource-budget.ts'];
 const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex');
 function dependencyHashes(source) {
   const base = join(source, 'pi/.pi/agent');

@@ -10,6 +10,7 @@ import { performance } from 'node:perf_hooks';
 import { RexTestDriver } from './rex-test-driver.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const startupOnly = process.argv.includes('--startup-only');
 const extension = join(repo, 'pi/.pi/agent/extensions/model-guide.ts');
 const footer = join(repo, 'pi/.pi/agent/extensions/status-bar.ts');
 const install = join(homedir(), '.pi/agent/install');
@@ -21,6 +22,9 @@ fs.mkdirSync(agent, { recursive: true });
 const settings = JSON.parse(fs.readFileSync(join(repo, 'pi/.pi/agent/settings.json')));
 const catalog = JSON.parse(fs.readFileSync(join(repo, 'pi/.pi/agent/models.json')));
 const scope = settings.enabledModels;
+// Read the real source projection in the private host. Provider fixtures below
+// replace transport and availability, not the source files or daily credentials.
+if (startupOnly) fs.writeFileSync(join(agent, 'models.json'), JSON.stringify(catalog));
 const all = scope.map(key => {
   const slash = key.indexOf('/'), provider = key.slice(0, slash), id = key.slice(slash + 1);
   const model = catalog.providers[provider].models?.find(m => m.id === id) ?? {
@@ -43,7 +47,7 @@ export default function(pi){
    const m={role:'assistant',provider:model.provider,model:model.id,api:model.api,timestamp:Date.now(),content:[{type:'text',text:'GUIDE_DONE'}],stopReason:'stop',usage:{input:1,output:1,cacheRead:0,cacheWrite:0,totalTokens:2,cost:{input:0,output:0,cacheRead:0,cacheWrite:0,total:0}}};
    s.push({type:'done',reason:'stop',message:m});s.end();});return s;}
  });
- pi.on('session_start',(_e,ctx)=>note('ready',{model:ctx.model?.id,scope:ctx.scopedModels.map(x=>x.model.provider+'/'+x.model.id),effort:pi.getThinkingLevel()}));
+ pi.on('session_start',(_e,ctx)=>note('ready',{model:ctx.model?.id,scope:ctx.scopedModels.map(x=>x.model.provider+'/'+x.model.id),effort:pi.getThinkingLevel(),commands:pi.getCommands().map(c=>c.name)}));
  pi.on('session_shutdown',()=>note('shutdown'));
  pi.registerCommand('fixture-probe',{handler:(_a,ctx)=>ctx.ui.notify('FIXTURE_READY','info')});
  pi.registerCommand('fixture-state',{handler:(_a,ctx)=>{note('state',{model:ctx.model.id,effort:pi.getThinkingLevel()});ctx.ui.notify('STATE_RECORDED','info')}});
@@ -75,6 +79,38 @@ function json(on, n) {
 const timings = { baseline: [], guide: [] };
 let driver, success = false;
 try {
+  if (startupOnly) {
+    driver = await RexTestDriver.start({ deadlineMs: 90000 });
+    const log = join(root, 'startup.jsonl');
+    const host = driver.create({ command: [process.execPath, ...common, '-e', extension, '-e', footer,
+      '-e', join(repo, 'pi/.pi/agent/extensions/router-image-cap.ts')], cwd: root,
+      env: { ...env, GUIDE_LOG: log }, columns: 120, rows: 40 });
+    const notes = () => parse(log);
+    const screen = () => driver.capture(host);
+    const send = async text => { driver.text(host, text); await delay(80); driver.key(host, 'escape'); driver.key(host, 'enter'); };
+    const ready = await wait(() => notes().find(e => e.type === 'ready'));
+    assert.equal(ready.model, settings.defaultModel);
+    assert.equal(ready.effort, settings.modelThinkingLevels[settings.defaultProvider + '/' + settings.defaultModel]);
+    assert.deepEqual(ready.scope, scope);
+    assert(ready.commands.includes('image-cap') && ready.commands.includes('model-guide'));
+    assert(!ready.commands.includes('sso'), 'Retired SSO command returned');
+    await wait(() => screen().includes('GPT-6.1 Sol [ai-model-router]'));
+    await send('/image-cap'); await wait(() => screen().includes('Image cap: 8 per request'));
+    await send('/model google-vertex/gemini-4-argon');
+    await wait(() => screen().includes('gemini-4-argon [google-vertex]'));
+    await send('/fixture-state'); await wait(() => notes().some(e => e.type === 'state'));
+    assert.deepEqual(notes().find(e => e.type === 'state'), { type: 'state', model: 'gemini-4-argon', effort: 'high' });
+    await send('/image-cap'); await wait(() => screen().includes('inactive') && screen().includes('google-vertex'));
+    await send('/model-guide'); await wait(() => screen().includes('Compare two scoped models'));
+    driver.key(host, 'escape');
+    driver.resize(host, 40, 24); await wait(() => screen().includes('[google-vertex]'));
+    assert(!notes().some(e => e.type === 'provider'), 'Startup check must make no provider calls');
+    driver.key(host, 'ctrl+d'); await wait(() => notes().some(e => e.type === 'shutdown'));
+    const exit = await wait(() => driver.method(host, 'process').last_exit, 5000);
+    assert.equal(exit.exit_code, 0);
+    assert(!/Failed to load|Extension error/.test(screen()));
+    console.log(`PASS Pi ${release} source config startup, seven-model scope, router default, native Vertex selection/effort, source footer/image cap/guide, no SSO command, resize and clean exit; private Rex 120x40 and 40x24; mocked availability, zero provider calls`);
+  } else {
   for (let i = 0; i < 7; i++) {
     const first = json(i % 2 === 0, `${i}-a`), second = json(i % 2 !== 0, `${i}-b`);
     assert.equal(first.provider.prompt, second.provider.prompt, 'Added system prompt content');
@@ -217,6 +253,7 @@ try {
   driver.key(projectHost, 'escape'); driver.key(projectHost, 'ctrl+d');
   await wait(() => parse(projectLog).some(e => e.type === 'shutdown'));
   console.log('PASS real project scope and project thinking-pin override');
+  }
   success = true;
 } catch (error) {
   console.error('TEST FAILURE:', error);

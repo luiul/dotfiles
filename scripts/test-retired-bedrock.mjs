@@ -42,6 +42,7 @@ for (const file of ['scripts/bench-pi-setup.mjs', 'scripts/bench-pi-speed.mjs', 
   for (const entry of retired) assert(!read(file).includes(entry), `${file}: ${entry}`);
 }
 assert(!read('brew/Brewfile').includes('uv "pi-model-sync"'));
+assert(read('brew/Brewfile').includes('uv "proofd", source: "git+https://github.com/luiul/proofd"'), 'proofd installs must use the published router client');
 assert(!read('aws/.aws/config.example').includes('sso-bedrock'));
 assert(!/direct Bedrock ids/.test(read(agent + 'AGENTS.md')));
 // A shell function shadows AWS, so this exercises precedence without credentials or a browser.

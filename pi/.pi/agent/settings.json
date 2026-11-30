@@ -10,11 +10,10 @@
     "google-vertex/gemini-4-argon",
     "ai-model-router/GLM 5.3 Flash"
   ],
-  "enableInstallTelemetry": false,
   "enableAnalytics": false,
   "quietStartup": true,
   "fullscreenCopyOnSelect": false,
-  "lastChangelogVersion": "1.6.0",
+  "lastChangelogVersion": "1.7.0",
   "theme": "dark",
   "outputPad": 0,
   "packages": [
@@ -58,6 +57,6 @@
     "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.26.3",
     "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
     "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1",
-    "{\"source\":\"npm:pi-blackhole\",\"scope\":\"user\"}": "0.5.19"
+    "{\"source\":\"npm:pi-blackhole\",\"scope\":\"user\"}": "0.5.20"
   }
 }

@@ -95,6 +95,34 @@ try {
 	}
 
 	{
+		// Pi 1.7 bash returns both truncation and fullOutputError when its output file fails.
+		const details: Record<string, any> = { truncation: { truncated: true, truncatedBy: "lines", totalLines: 100, outputLines: 2 }, fullOutputError: "fixture disk full" };
+		const savedContent = [{ type: "text", text: "exit 2\noutput\n\n[Showing lines 99-100 of 100. Could not save the full output: fixture disk full]" }];
+		const value = { content: savedContent, details, isError: false, durationMs: 421 };
+		const c = component("bash", { command: "fixture" }, resolver("bash", () => createShellRenderers("$")));
+		const plain = (width = 80) => c.render(width).map((line: string) => tui.stripTerminalSequences(line)).join("\n");
+		c.updateResult(value, false);
+		check("failed output save is visible in the first compact paint", plain().includes("✓ not saved"));
+		check("compact output-save warning hides raw details", !plain().includes("fixture disk full"));
+		delete details.fullOutputError;
+		c.updateResult(value, false);
+		check("same-content save-warning removal restores truncation", plain().includes("✓ truncated") && !plain().includes("not saved"));
+		details.fullOutputError = "fixture disk full";
+		c.updateResult(value, false);
+		check("same-content save-warning addition invalidates cached status", plain().includes("✓ not saved"));
+		c.updateResult({ ...value, isError: true }, false);
+		check("failed command keeps save warning and error at width 40", plain(40).includes("not saved") && plain(40).includes("exit 2"));
+		check("save warnings remain width-safe", [1, 6, 30, 40, 80].every(width => c.render(width).every((line: string) => visibleWidth(line) <= width)));
+		c.setExpanded(true);
+		check("expanded failed-save warning stays native", plain().includes("Could not save the full output: fixture disk full"));
+		c.setExpanded(false);
+		await commands.zen.handler("off", { ui: { notify() {} } });
+		check("Zen off preserves native failed-save warning", plain().includes("Could not save the full output: fixture disk full"));
+		await commands.zen.handler("on", { ui: { notify() {} } });
+		check("Zen on restores compact failed-save warning", plain().includes("not saved") && !plain().includes("fixture disk full"));
+	}
+
+	{
 		let cleanup = 0;
 		const native = {
 			renderCall() { return new Text("call resource", 0, 0); },

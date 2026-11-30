@@ -9,8 +9,11 @@ const pass = text => { checks++; console.log('PASS ' + text); };
 const plain = lines => lines.map(strip).map(line => line.trimEnd()).join('\n');
 const before = tui.Markdown.prototype.render;
 const beforeToken = tui.Markdown.prototype.renderToken;
-assert(candidate.installCodeFrames('future').reason);
-assert.equal(tui.Markdown.prototype.render, before);
+for (const version of ['future', '1.7.1', '1.8.0']) {
+  assert(candidate.installCodeFrames(version).reason);
+  assert.equal(tui.Markdown.prototype.render, before);
+  assert.equal(tui.Markdown.prototype.renderToken, beforeToken);
+}
 pass('Unsupported Pi versions leave native Markdown untouched');
 const installed = candidate.installCodeFrames();
 assert(installed.patch);
@@ -83,6 +86,14 @@ try {
   assert(blocks[1].content.includes('    return'));
   assert.equal(candidate.extractCodeBlocks('    indented source').length, 0);
   pass('On-demand copying preserves original logical lines and indentation');
+  for (const source of ['The price is $50.\n\n' + fixtures.small, fence('', 'echo unnamed'), '    echo indented\n\n' + fixtures.small]) {
+    for (const width of [5, 6, 40]) {
+      const rows = markdown(source, installed.patch).render(width);
+      assert(rows.every(line => visibleWidth(line) <= width));
+      if (width >= 6) assert(plain(rows).includes('╭─'), 'Expected frame after currency or native indented code');
+    }
+  }
+  pass('Pi 1.7 currency text, unnamed fences and indented code keep frame scope');
   const snapshot = component.render(96);
   themeModule.setTheme('light'); component.invalidate();
   const light = component.render(96);

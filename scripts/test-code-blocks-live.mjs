@@ -37,7 +37,7 @@ async function wait(host, condition, description, ms = 35000) {
   let screen = '';
   while (Date.now() < until) {
     screen = capture(host);
-    assert(!/Extension error|Failed to load extension|uncaughtException|TypeError:|Error in render|exceeds terminal width/.test(screen), screen);
+    assert(!/Extension error|Failed to load extension|Code frames disabled|uncaughtException|TypeError:|Error in render|exceeds terminal width/.test(screen), screen);
     assert(!driver.process(host).last_exit && alive(host.pid), screen);
     if (condition(screen, events(host))) return screen;
     await sleep(100);
@@ -56,20 +56,22 @@ function seed(area, cwd) {
   const text = '## Seeded visual baseline\n\n' + fixtures.small + '\n\n' + fixtures.filename + '\n\n' + fixtures.long + '\n\n' + fixtures.mermaid + '\n\nCODEBLOCK_SEED_READY';
   const records = [
     { type: 'session', version: 3, id: randomUUID(), timestamp, cwd },
-    { type: 'model_change', id: 'model001', parentId: null, timestamp, provider: 'codeblocks-fixture', modelId: 'fixture' },
+    { type: 'model_change', id: 'model001', parentId: null, timestamp, provider: 'ai-model-router', modelId: 'fixture' },
     { type: 'message', id: 'user0001', parentId: 'model001', timestamp, message: { role: 'user', content: [{ type: 'text', text: 'Isolated visual fixture' }], timestamp: Date.now() } },
-    { type: 'message', id: 'reply001', parentId: 'user0001', timestamp, message: { role: 'assistant', api: 'codeblocks-fixture-stream', provider: 'codeblocks-fixture', model: 'fixture', content: [{ type: 'text', text }], usage, stopReason: 'stop', timestamp: Date.now() } },
+    { type: 'message', id: 'reply001', parentId: 'user0001', timestamp, message: { role: 'assistant', api: 'codeblocks-fixture-stream', provider: 'ai-model-router', model: 'fixture', content: [{ type: 'text', text }], usage, stopReason: 'stop', timestamp: Date.now() } },
   ];
   const path = join(area, 'seed.jsonl'); writeFileSync(path, records.map(x => JSON.stringify(x)).join('\n') + '\n'); return path;
 }
 async function start(variant, mode, trial) {
   const area = join(root, `${variant}-${mode}-${trial}`), config = join(area, 'agent'), cwd = join(area, 'cwd');
   mkdirSync(config, { recursive: true }); mkdirSync(cwd);
+  // Zen saves its toggle under HOME, independently of PI_CODING_AGENT_DIR.
+  mkdirSync(join(area, '.pi/agent'), { recursive: true });
   writeFileSync(join(config, 'settings.json'), JSON.stringify({ theme: 'dark', outputPad: 0, markdown: { codeBlockIndent: '' }, quietStartup: true, tuiMode: mode, fullscreenCopyOnSelect: false, enableAnalytics: false, enableInstallTelemetry: false, cacheWarming: 'off', compaction: { enabled: false } }));
   const host = { name: `ag-codeblocks-${process.pid}-${variant}-${mode}-${trial}`, area, events: join(area, 'events.jsonl'), log: join(area, 'ansi.log'), variant, mode };
   const preload = join(repo, 'scripts/fixtures/status-bar-clipboard.cjs');
   const env = { HOME: area, PATH: process.env.PATH, TERM: 'xterm-256color', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8', PI_CODING_AGENT_DIR: config, PI_SKIP_VERSION_CHECK: '1', PI_OFFLINE: '1', PI_TRUE_COLOR: '1', PI_IMAGE_PROTOCOL: 'none', PI_PROGRAM_STATUS: '0', PI_TUI_WRITE_LOG: host.log, SB_LIVE_EVENTS: host.events, NODE_OPTIONS: `--require ${JSON.stringify(preload)}` };
-  const args = [process.execPath, cli, '--offline', '--no-extensions', '--no-skills', '--no-prompt-templates', '--no-context-files', '--no-approve', '--no-mcp', '--no-themes', '--no-tools', '--provider', 'codeblocks-fixture', '--model', 'fixture', '--thinking', 'off', '--session-dir', join(area, 'sessions'), '--session', seed(area, cwd), ...(variant !== 'native' ? ['-e', variant === 'baseline' ? baselinePath : join(repo, 'pi/.pi/agent/extensions/code-blocks/index.ts')] : []), ...(variant === 'integration' ? ['zen.ts', 'status-bar.ts', 'filechanges.ts'].flatMap(name => ['-e', join(repo, 'pi/.pi/agent/extensions', name)]) : []), '-e', join(repo, 'scripts/fixtures/code-blocks-live.ts')];
+  const args = [process.execPath, cli, '--offline', '--no-extensions', '--no-skills', '--no-prompt-templates', '--no-context-files', '--no-approve', '--no-mcp', '--no-themes', '--no-tools', '--provider', 'ai-model-router', '--model', 'fixture', '--thinking', 'off', '--session-dir', join(area, 'sessions'), '--session', seed(area, cwd), ...(variant !== 'native' ? ['-e', variant === 'baseline' ? baselinePath : join(repo, 'pi/.pi/agent/extensions/code-blocks/index.ts')] : []), ...(variant === 'integration' ? ['zen.ts', 'status-bar.ts', 'filechanges.ts'].flatMap(name => ['-e', join(repo, 'pi/.pi/agent/extensions', name)]) : []), '-e', join(repo, 'scripts/fixtures/code-blocks-live.ts')];
   // Direct creation retains exit output. The driver owns the private server and
   // records the exec target PID separately from Rex's outer login child.
   const start = performance.now();
@@ -199,7 +201,14 @@ try {
   await command(integration, 'Stream the integration reply');
   await wait(integration, (text, list) => text.includes('CODEBLOCK_REVIEW_READY') && list.some(x => x.type === 'settled'), 'visual stack integration');
   assert(capture(integration).includes('╭─ bash'));
-  pass('Reply frames and native Mermaid work with Zen, status bar, and filechanges'); await stop(integration);
+  pass('Reply frames and native Mermaid work with Zen, status bar, and filechanges');
+  await command(integration, '/zen off');
+  await command(integration, '/visual-zen-state');
+  await wait(integration, (text, list) => text.includes('╭─ typescript') && list.some(x => x.type === 'zen-state' && x.filter === false), 'frames with Zen off');
+  pass('Turning Zen off does not disable assistant code frames');
+  await command(integration, '/reload');
+  await wait(integration, (text, list) => text.includes('╭─ typescript') && list.filter(x => x.type === 'ready').length >= 2, 'integration reload');
+  pass('Integration reload preserves frames with Zen off'); await stop(integration);
   console.log('LIVE_BENCH ' + JSON.stringify(report.bench));
 } finally {
   for (const host of owned.values()) { try { await stop(host); } catch (error) { console.error(String(error)); } }

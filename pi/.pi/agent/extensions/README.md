@@ -158,7 +158,7 @@ Unit tests use real files and Git repositories. Component tests cover widths, Un
 Key behaviors:
 
 - Built on pi's public `pi.registerToolRenderer` API (extensions.md, "Tool rendering"). Zen never walks the transcript layout, never touches component internals, and replaces no renderer: its resolver wraps the native ones and delegates when expanded. Pi's own `read` renderer uses the same compact pattern for skills and docs files (one-line call, empty result while collapsed), so this is a native design, not a hack.
-- Per-tool call lines use cached, width-safe summaries. Commands flatten line breaks. Paths keep filename tails and read ranges. Write and edit summaries show their line or edit counts. Unknown and MCP tools use a compact name and argument summary.
+- Per-tool call lines use cached, width-safe summaries. Commands flatten line breaks. Paths keep filename tails and read ranges. Write and edit summaries show their line or edit counts. Unknown and MCP tools use a compact name and argument summary. A failed full-output save shows `not saved` instead of the less specific `truncated` label. Raw failure details remain in native expanded output.
 - The status suffix uses shared per-block renderer state. The result renderer updates the existing compact row before Pi paints. Status and background appear together without a deferred invalidate or another render request.
 - Thinking is fully native: the `hideThinkingBlock` setting collapses it, `ctrl+t` peeks per message. Zen v1's thinking code is gone.
 - Toggling: `/zen off` returns `next()` unchanged for new blocks and delegates through the wrappers for existing ones, so the off state is byte-exact native (E2E-verified by a line-for-line parity diff against bare pi). `/zen on` refreshes existing blocks through a registry of per-block `invalidate` closures (public `context.invalidate`), cleared on `session_start`, `session_tree`, and `compaction`.
@@ -191,7 +191,7 @@ The E2E asserts: compact start (success one line with suffix, failure one line w
 
 This is a small adaptation of [pi-markdown-blocks](https://github.com/FasalZein/pi-markdown-blocks/tree/2403950d2916c67559f108f3cc11770123d4bb59), with its MIT notice in `code-blocks/LICENSE`. The extra parser dependency, custom shell highlighter, environment settings, automatic block scans, and picker shortcut are removed. No workers, timers, network requests, or runtime dependencies are added.
 
-- Pi has no public code-token frame hook. The private boundary is isolated and enabled only for verified Pi 1.5.1 and 1.6.0. Other versions warn and retain native rendering.
+- Pi has no public code-token frame hook. The private boundary is isolated and enabled only for verified Pi 1.5.1, 1.6.0, and 1.7.0. Other versions warn and retain native rendering.
 - The public assistant-only Markdown transformer sets render scope without parsing or changing text. Native Mermaid runs first, so rendered diagrams never enter the code-frame hook.
 - Very narrow and indented blocks keep native rendering. Source control sequences are stripped from framed display before trusted syntax colors are added.
 - `/copyblock [number]` copies original fenced source from the latest reply, without visual wrapping or frame characters. Block parsing happens only when requested. Terminal text selection still copies display rows, so use this command for long executable lines.

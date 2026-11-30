@@ -2,7 +2,9 @@
 import { createAssistantMessageEventStream, type AssistantMessage } from "@earendil-works/pi-ai";
 import { type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { getNativeClipboard } from "@earendil-works/pi-tui";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 const fence = (language: string, text: string) => "```" + language + "\n" + text + "\n```";
 export const REPLY = [
@@ -22,7 +24,8 @@ export default function (pi: ExtensionAPI) {
 	const events = process.env.SB_LIVE_EVENTS!;
 	const note = (type: string, data: Record<string, unknown> = {}) => appendFileSync(events, JSON.stringify({ type, at: Date.now(), pid: process.pid, ...data }) + "\n");
 	if (!(getNativeClipboard() as { __sbLiveClipboard?: boolean })?.__sbLiveClipboard) throw new Error("Clipboard safety preload is missing");
-	pi.registerProvider("codeblocks-fixture", {
+	// Use the allowed provider name only in this private host. streamSimple stays local.
+	pi.registerProvider("ai-model-router", {
 		api: "codeblocks-fixture-stream", apiKey: "local-fixture", baseUrl: "http://local.invalid",
 		models: [{ id: "fixture", name: "Visual review fixture", reasoning: false, input: ["text"], cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, contextWindow: 128000, maxTokens: 8192 }],
 		streamSimple(model, _context, options) {
@@ -52,6 +55,9 @@ export default function (pi: ExtensionAPI) {
 	pi.on("agent_settled", () => note("settled"));
 	pi.on("before_agent_start", event => note("guidance", { rules: event.systemPromptOptions.promptGuidelines }));
 	pi.on("session_shutdown", () => note("shutdown"));
+	pi.registerCommand("visual-zen-state", { description: "Read the isolated Zen toggle", handler: async () => {
+		note("zen-state", JSON.parse(readFileSync(join(homedir(), ".pi/agent/zen.json"), "utf8")));
+	} });
 	pi.registerCommand("visual-theme", { description: "Change the isolated review theme", handler: async (args, ctx) => {
 		const result = ctx.ui.setTheme(args.trim()); if (!result.success) throw new Error(result.error); note("theme", { name: args.trim() });
 	} });

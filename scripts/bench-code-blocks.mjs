@@ -20,8 +20,8 @@ for (let trial = 0; trial < trials; trial++) {
     for (const phase of ['cached', 'resize', 'first-paint', 'streaming', 'growing-code']) {
       const order = variants.slice(trial % variants.length).concat(variants.slice(0, trial % variants.length));
       for (const variant of order) {
-        // The unmodified baseline rejects 1.6. An explicit old-version argument
-        // also measures the same frame algorithm on this runtime as a feature control.
+        // An old guard can disable the baseline on a newer runtime. The explicit
+        // framed control separates that fallback from the frame algorithm's cost.
         const installed = variant.extension?.installCodeFrames(variant.id === 'framed-baseline' ? '1.5.1' : undefined);
         const make = text => markdown(text, installed?.patch, { mermaid: true, extension: variant.extension });
         const component = make(source);

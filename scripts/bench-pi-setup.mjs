@@ -20,7 +20,7 @@ const mode = arg('--mode') || 'rpc';
 const smoke = process.argv.includes('--smoke');
 assert(['rpc', 'tui'].includes(mode));
 const version = readFileSync(join(homedir(), '.pi/agent/install/current-version'), 'utf8').trim();
-assert.equal(version, '1.6.0', 'Reverify the fixture before testing another Pi release');
+assert.equal(version, '1.7.0', 'Reverify the fixture before testing another Pi release');
 const cli = join(homedir(), '.pi/agent/install/releases', version, 'node_modules/@earendil-works/pi-coding-agent/dist/cli.js');
 const contextMode = join(homedir(), '.pi/agent/npm/node_modules/context-mode');
 const root = mkdtempSync(join(tmpdir(), 'pi-setup-bench-'));
@@ -46,7 +46,7 @@ export default function(pi) {
  pi.on('session_start', (_event,ctx) => note('ready',{commands:pi.getCommands().filter(c=>c.source==='extension').map(c=>c.name).sort(),tools:pi.getAllTools().map(t=>t.name).sort()}));
  pi.on('agent_settled', () => note('settled'));
  pi.registerTool({name:'setup_probe',label:'fixture',description:'offline setup fixture',parameters:{type:'object',properties:{}},async execute(){return {content:[{type:'text',text:'PROBE_OK'}],details:{}};}});
- pi.registerProvider('setup-fixture',{api:'setup-fixture-api',apiKey:'fixture',baseUrl:'http://fixture.invalid',models:[{id:'fixture',name:'Fixture',reasoning:false,input:['text'],cost:{input:0,output:0,cacheRead:0,cacheWrite:0},contextWindow:128000,maxTokens:128}],streamSimple(model,context){
+ pi.registerProvider('ai-model-router',{api:'setup-fixture-api',apiKey:'fixture',baseUrl:'http://fixture.invalid',models:[{id:'fixture',name:'Fixture',reasoning:false,input:['text'],cost:{input:0,output:0,cacheRead:0,cacheWrite:0},contextWindow:128000,maxTokens:128}],streamSimple(model,context){
   note('request',{prompt: digest(getCurrentSystemPrompt(context.messages)),tools:digest(pi.getActiveTools().slice().sort())});
   const last=context.messages.at(-1);const tool=last?.role!=='toolResult';
   const marker='SETUP_FIXTURE_OK_'+context.messages.filter(m=>m.role==='user').length;
@@ -75,7 +75,7 @@ async function trial(variant, round) {
   const eventsPath = join(home, 'events.jsonl');
   const cwd = join(root, 'project'); mkdirSync(cwd, { recursive: true });
   const source = variant === 'baseline' ? baseline : repo;
-  const args = [process.execPath, cli, '--offline', '--no-extensions', '--no-skills', '--no-prompt-templates', '--no-context-files', '--no-mcp', '--no-approve', '--provider', 'setup-fixture', '--model', 'fixture', '--thinking', 'off', '--session-dir', join(home, 'sessions'), ...(mode === 'rpc' ? ['--mode', 'rpc'] : []), ...extensions.flatMap(name => ['-e', join(source, 'pi/.pi/agent/extensions', name)]), '-e', fixture];
+  const args = [process.execPath, cli, '--offline', '--no-extensions', '--no-skills', '--no-prompt-templates', '--no-context-files', '--no-mcp', '--no-approve', '--provider', 'ai-model-router', '--model', 'fixture', '--thinking', 'off', '--session-dir', join(home, 'sessions'), ...(mode === 'rpc' ? ['--mode', 'rpc'] : []), ...extensions.flatMap(name => ['-e', join(source, 'pi/.pi/agent/extensions', name)]), '-e', fixture];
   const env = { HOME: home, PATH: process.env.PATH, TMPDIR: home, TERM: 'xterm-256color', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8', PI_CODING_AGENT_DIR: agent, PI_OFFLINE: '1', PI_SKIP_VERSION_CHECK: '1', PI_PROGRAM_STATUS: '0', PI_IMAGE_PROTOCOL: 'none', PI_TRUE_COLOR: '1', AI_MODEL_ROUTER_API_KEY: 'offline-fixture', SETUP_BENCH_EVENTS: eventsPath };
   let child, host, stderr = '', buffer = '', timer;
   const messages = [];
@@ -103,7 +103,7 @@ async function trial(variant, round) {
       turns.push(performance.now() - started);
     }
     const pid = mode === 'tui' ? driver.pid(host) : child.pid;
-    const before = sample(pid); await delay(2000); const after = sample(pid);
+    const before = sample(pid); await delay(5000); const after = sample(pid);
     const records = notes();
     assert.equal(records.filter(e => e.type === 'request').length, 6, 'Each turn must use the same tool and follow-up');
     assert(!messages.some(e => e.type === 'extension_error'), JSON.stringify(messages.filter(e => e.type === 'extension_error')));
@@ -137,7 +137,7 @@ try {
     for (const name of extensions) assert.equal(hash(join(source, 'pi/.pi/agent/extensions', name)), sourceHashes[variant][name], 'Source changed during benchmark');
     assert.deepEqual(dependencyHashes(source), dependencyFingerprints[variant], 'Extension module or data changed during benchmark');
   }
-  const report = { pi: version, node: process.version, mode, backend: mode === 'tui' ? 'private Rex 120x44' : 'RPC subprocess', sourceHashes, dependencyFingerprints, repeats: smoke ? 1 : repeats, smokeOnly: smoke, warmupPairs: smoke ? 0 : 1, idleIntervalSeconds: 2, cpuResolutionSeconds: 0.01, summary, pairedStartupDeltaMs: results.baseline.slice(1).map((row, i) => results.candidate[i + 1].startupMs - row.startupMs), promptAndToolParity: true, results, limits: 'Custom stack only, installed third-party packages and background memory review excluded. No provider latency, billing, caching or model quality claim. ps RSS is process residency, not unique physical memory.' };
+  const report = { pi: version, node: process.version, mode, backend: mode === 'tui' ? 'private Rex 120x44' : 'RPC subprocess', sourceHashes, dependencyFingerprints, repeats: smoke ? 1 : repeats, smokeOnly: smoke, warmupPairs: smoke ? 0 : 1, idleIntervalSeconds: 5, cpuResolutionSeconds: 0.01, summary, pairedStartupDeltaMs: results.baseline.slice(1).map((row, i) => results.candidate[i + 1].startupMs - row.startupMs), promptAndToolParity: true, results, limits: 'Custom stack only, installed third-party packages and background memory review excluded. No provider latency, billing, caching or model quality claim. ps RSS is process residency, not unique physical memory.' };
   if (arg('--output')) writeFileSync(resolve(arg('--output')), JSON.stringify(report, null, 2) + '\n');
   console.log(JSON.stringify({ ...report, results: undefined, sourceHashes: undefined, dependencyFingerprints: undefined }, null, 2));
 } finally { if (driver) { const stopped = await driver.stop(); assert(stopped.clean && !existsSync(driver.root), 'Private Rex cleanup incomplete'); } rmSync(root, { recursive: true, force: true }); }

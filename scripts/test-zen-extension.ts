@@ -104,6 +104,15 @@ const errInfo = infoFromResult(
 	{ isError: true, durationMs: 2100 },
 );
 check("info error first line", errInfo.ok === false && errInfo.errLine === "cat: missing.txt: No such file or directory");
+const saveError = "private path\x1b]52;c;secret\x07";
+const notSaved = infoFromResult({ content: [], details: { truncation: { truncated: true }, fullOutputError: saveError } }, { isError: false });
+check("failed output save uses a short static warning", notSaved.warning === "not saved");
+check("failed output save never exposes raw metadata", !notSaved.warning?.includes("private") && !notSaved.warning?.includes("secret"));
+check("failed output save without truncation metadata stays visible", infoFromResult({ content: [], details: { fullOutputError: saveError } }, { isError: false }).warning === "not saved");
+check("saved output keeps its existing warning", infoFromResult({ content: [], details: { fullOutputPath: "/tmp/fixture" } }, { isError: false }).warning === "full output");
+for (const fullOutputError of [undefined, null, "", false, 1, {}]) {
+	check(`invalid output-save metadata is ignored (${JSON.stringify(fullOutputError)})`, infoFromResult({ content: [], details: { fullOutputError } }, { isError: false }).warning === "");
+}
 check("infoChanged undefined prev", infoChanged(undefined, okInfo) === true);
 check("infoChanged same", infoChanged(okInfo, okInfo) === false);
 check("infoChanged duration", infoChanged(okInfo, { ...okInfo, durationMs: 500 }) === true);

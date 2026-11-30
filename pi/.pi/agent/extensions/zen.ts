@@ -173,6 +173,7 @@ export function infoFromResult(
 		errLine: ctx.isError ? truncateVisible(singleLine(firstTextLine(result.content)), 200) : "",
 		// Static labels only. Metadata can change without a new content array.
 		warning: [result.details?.imageUnsupportedByModel ? "image not sent" : "",
+			typeof result.details?.fullOutputError === "string" && result.details.fullOutputError ? "not saved" :
 			result.details?.truncation?.truncated || result.details?.matchLimitReached ||
 			result.details?.resultLimitReached || result.details?.linesTruncated ? "truncated" :
 			typeof result.details?.fullOutputPath === "string" && result.details.fullOutputPath ? "full output" : "",
@@ -273,10 +274,11 @@ function storeFinalInfo(result: any, ctx: any, state: any): void {
 		result.details?.resultLimitReached || result.details?.linesTruncated);
 	const errorSource = ctx.isError ? result.content?.find((block: any) => block.type === "text" && block.text)?.text : undefined;
 	const outputPath = result.details?.fullOutputPath;
+	const outputError = typeof result.details?.fullOutputError === "string" && !!result.details.fullOutputError;
 	const imageUnsupported = !!result.details?.imageUnsupportedByModel;
 	if (state.zenContent === result.content && state.zenError === ctx.isError &&
 		state.zenDuration === ctx.durationMs && state.zenTruncated === truncated &&
-		state.zenOutputPath === outputPath && state.zenImageUnsupported === imageUnsupported &&
+		state.zenOutputPath === outputPath && state.zenOutputError === outputError && state.zenImageUnsupported === imageUnsupported &&
 		state.zenErrorSource === errorSource && state[INFO_KEY]) return;
 	state.zenContent = result.content;
 	state.zenError = ctx.isError;
@@ -284,6 +286,7 @@ function storeFinalInfo(result: any, ctx: any, state: any): void {
 	state.zenTruncated = truncated;
 	state.zenErrorSource = errorSource;
 	state.zenOutputPath = outputPath;
+	state.zenOutputError = outputError;
 	state.zenImageUnsupported = imageUnsupported;
 	const info = infoFromResult(result, ctx);
 	if (!infoChanged(state[INFO_KEY], info)) return;

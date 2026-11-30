@@ -36,6 +36,7 @@ const fixtures = [
 	{ id: "bash-small", tool: "bash", args: { command: "git status" }, text: "On branch main\nnothing to commit" },
 	{ id: "bash-large", tool: "bash", args: { command: "cat big.log" }, text: lines(500) },
 	{ id: "bash-error", tool: "bash", args: { command: "cat missing.txt" }, text: "cat: missing.txt: No such file or directory", error: true },
+	{ id: "bash-not-saved", tool: "bash", args: { command: "fixture" }, text: lines(200), details: { truncation: { truncated: true, truncatedBy: "lines", totalLines: 500, outputLines: 200 }, fullOutputError: "fixture disk full" } },
 	{ id: "read", tool: "read", args: { path: "/tmp/bench/fixture.txt" }, text: lines(200) },
 	{ id: "write", tool: "write", args: { path: "/tmp/bench/out.ts", content: lines(300) }, text: "File created successfully" },
 	{ id: "ls", tool: "ls", args: { path: "/tmp/bench" }, text: lines(60) },
@@ -71,7 +72,7 @@ for (let trial = 0; trial < trials; trial++) {
 				return c;
 			};
 			const c = make();
-			const final = { content: [{ type: "text", text: fixture.text }], details: {}, isError: !!fixture.error, durationMs: 421 };
+			const final = { content: [{ type: "text", text: fixture.text }], details: fixture.details ?? {}, isError: !!fixture.error, durationMs: 421 };
 			const partials = [0, 1].map(i => ({ content: [{ type: "text", text: fixture.text + `\npartial ${i}` }], details: {}, isError: false }));
 			c.setArgsComplete(); c.markExecutionStarted();
 			if (phase === "streaming") c.updateResult(partials[0], true);

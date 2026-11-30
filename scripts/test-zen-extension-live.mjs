@@ -25,7 +25,8 @@ assert.equal(JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).version
 assert(existsSync(cli) && existsSync(candidate), 'Managed Pi or zen source missing');
 assert(!process.versions.bun, 'Run this harness with native Node');
 export const pause = ms => new Promise(done => setTimeout(done, ms));
-const fixtureProvider = 'zen-seed';
+// Keep the production provider name in private settings; its stream never uses the network.
+const fixtureProvider = 'ai-model-router';
 const usage = { input: 100, output: 10, cacheRead: 0, cacheWrite: 0, totalTokens: 110,
   cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } };
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Streaming TUI checks in private Rex, without model network, clipboard or app access.
- * Passive renderer probes are pinned to the verified managed Pi 1.6.0 package.
- * ZEN_LIVE_PI_CLI=/absolute/1.6.0/package/dist/cli.js selects an explicit matching runtime.
+ * Passive renderer probes are pinned to the verified managed Pi 1.7.0 package.
+ * ZEN_LIVE_PI_CLI=/absolute/1.7.0/package/dist/cli.js selects an explicit matching runtime.
  * ZEN_LIVE_EXTENSION=/absolute/baseline.ts ZEN_LIVE_MEASURE_ONLY=1 node scripts/test-zen-live.mjs
  */
 import assert from 'node:assert/strict';
@@ -17,7 +17,7 @@ import { RexTestDriver } from './rex-test-driver.mjs';
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const candidate = resolve(process.env.ZEN_LIVE_EXTENSION ?? join(repo, 'pi/.pi/agent/extensions/zen.ts'));
 const fixture = join(repo, 'scripts/fixtures/zen-live.ts');
-const pinnedVersion = '1.6.0', backend = 'rex';
+const pinnedVersion = '1.7.0', backend = 'rex';
 const managed = join(homedir(), '.pi/agent/install');
 const managedVersion = readFileSync(join(managed, 'current-version'), 'utf8').trim();
 assert.equal(managedVersion, pinnedVersion, 'Managed Pi changed; verify renderer instrumentation before updating the pin');
@@ -132,7 +132,7 @@ async function start(mode) {
   const area = join(root, `host-${++sequence}`); mkdirSync(area);
   const home = join(area, 'home'), agent = join(home, '.pi/agent'); mkdirSync(agent, { recursive: true });
   const privateTmp = join(home, 'tmp'); mkdirSync(privateTmp);
-  writeFileSync(join(agent, 'settings.json'), JSON.stringify({ quietStartup: true, theme: 'dark', defaultProvider: 'zen-live', defaultModel: 'fixture',
+  writeFileSync(join(agent, 'settings.json'), JSON.stringify({ quietStartup: true, theme: 'dark', defaultProvider: 'ai-model-router', defaultModel: 'fixture',
     compaction: { enabled: false }, retry: { enabled: false }, cacheWarming: 'off', shellPath: '/bin/bash',
     enableAnalytics: false, enableInstallTelemetry: false, fullscreenCopyOnSelect: false }));
   const config = join(area, 'zen.json'); writeFileSync(config, '{"filter":true}\n');
@@ -147,7 +147,7 @@ async function start(mode) {
     PI_CODING_AGENT_DIR: agent, PI_SKIP_VERSION_CHECK: '1', PI_TELEMETRY: '0', PI_OFFLINE: '1', PI_IMAGE_PROTOCOL: 'none', PI_PROGRAM_STATUS: '0',
     PI_TUI_WRITE_LOG: h.raw, ZEN_LIVE_EVENTS: h.events, ZEN_LIVE_EXTENSION: candidate, ZEN_LIVE_CONFIG: config, ZEN_LIVE_TOOL_COMPONENT: toolComponent };
   const args = [process.execPath, cli, '--offline', '--no-extensions', '--no-skills', '--no-prompt-templates', '--no-context-files', '--no-approve', '--no-mcp', '--no-themes',
-    '--thinking', 'off', '--provider', 'zen-live', '--model', 'fixture', '--tui-mode', mode, '--use-theme', 'dark', '--session-dir', join(area, 'sessions'), '-e', fixture];
+    '--thinking', 'off', '--provider', 'ai-model-router', '--model', 'fixture', '--tui-mode', mode, '--use-theme', 'dark', '--session-dir', join(area, 'sessions'), '-e', fixture];
   h.launch = mono();
   // Direct creation retains early exit output. No shell respawn or desktop app.
   Object.assign(h, driver.create({ name: h.name, command: args, cwd: area, env, columns: h.width, rows: 36 }));
@@ -197,7 +197,7 @@ async function turn(h, scenario, { interact = false, abort = false } = {}) {
     assert(frames.some((e) => e.mono < progressing.mono && sameArgs(e, call.args)), 'Empty args frame sampled');
     assert(frames.some((e) => e.mono >= progressing.mono && e.mono < full.mono && sameArgs(e, progressing.args)), 'Progressive args frame sampled');
     assert(frames.some((e) => e.mono >= full.mono && e.mono < ended.mono && sameArgs(e, full.args) && !e.started), 'Full args frame sampled before execution');
-    // Pi 1.6.0 sets argsComplete at assistant message_end. Full argument values
+    // Pi 1.7.0 sets argsComplete at assistant message_end. Full argument values
     // must still paint before call-end; the native completion flag comes later.
     const complete = list.find((e) => e.type === 'args-complete' && e.id === call.id);
     assert(complete && complete.mono >= ended.mono, 'Native argsComplete must follow call-end');
@@ -346,6 +346,17 @@ async function main() {
           assert(image.message.content.some(c => c.type === 'image' && c.data.length > 0));
           assert(!JSON.stringify(image).includes('image not sent'));
         });
+        await turn(h, 'NOT_SAVED');
+        check(`${mode}: failed output save is visible without raw metadata`, () => {
+          const screen = capture(h);
+          assert(screen.includes('not saved'));
+          assert(!screen.includes('fixture disk full'));
+        });
+        driver.key(h, 'ctrl+o');
+        await wait(h, screen => screen.includes('Could not save the full output: fixture disk'), 'expanded save failure');
+        check(`${mode}: expansion preserves the original save failure`, () => assert(capture(h).includes('Could not save the full output: fixture disk')));
+        driver.key(h, 'ctrl+o');
+        await wait(h, screen => screen.includes('not saved') && !screen.includes('fixture disk full'), 'collapsed save failure');
         await toggles(h); await resize(h, 120); await reload(h); await idle(h);
       } finally { await stop(h); }
     }

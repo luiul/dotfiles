@@ -60,9 +60,9 @@ function frame(owner: Runtime, token: Token, width: number, next: string | undef
 /** Exported for tests and benchmarks, not a second renderer. */
 export function installCodeFrames(version = VERSION): { patch?: Patch; reason?: string; dispose(): void } {
 	const prototype = Markdown.prototype as unknown as Prototype;
-	// Both releases use the same renderToken arguments and block-owned highlight cache.
-	// Pi 1.6 returns shared readonly render lines. Never modify native arrays here.
-	if (version !== "1.5.1" && version !== "1.6.0") return { reason: `Pi ${version} is not verified for code frames`, dispose() {} };
+	// These releases share the renderToken arguments and block-owned highlight cache.
+	// Pi 1.6 and 1.7 return shared readonly lines. Never modify native arrays here.
+	if (version !== "1.5.1" && version !== "1.6.0" && version !== "1.7.0") return { reason: `Pi ${version} is not verified for code frames`, dispose() {} };
 	if (prototype[STATE]) return { reason: "Another code-frame instance is active", dispose() {} };
 	if (typeof prototype.renderToken !== "function" || typeof prototype.render !== "function") {
 		return { reason: "The native Markdown hook changed", dispose() {} };

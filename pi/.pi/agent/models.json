@@ -2,7 +2,7 @@
   "providers": {
     "google-vertex": {
       "modelOverrides": {
-        "gemini-4-argon": { "name": "Vision | Images, scans and floorplans" },
+        "gemini-4-hydrogen": { "name": "Vision | Images, scans and floorplans" },
         "gemini-3.1-pro-preview": {
           "inputLimits": {
             "images": {

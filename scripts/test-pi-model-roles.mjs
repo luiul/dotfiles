@@ -25,7 +25,7 @@ const scope=[
  'ai-model-router/GPT-6.1 Sol',
  'ai-model-router/GLM 5.3',
  'ai-model-router/GPT-6 Luna',
- 'google-vertex/gemini-4-argon',
+ 'google-vertex/gemini-4-hydrogen',
  'ai-model-router/GLM 5.3 Flash',
 ];
 assert.equal(settings.defaultProvider,'ai-model-router');
@@ -44,8 +44,10 @@ for(const [role,[id,thinking,description]] of Object.entries(roles)){
 }
 assert.equal(router.models.find(m=>m.id==='GPT-6.2 Sol').name,'GPT-6.2 Sol');
 assert(!settings.enabledModels.includes('ai-model-router/GPT-6.2 Sol'),'Sol 6.2 stays outside favorites');
-assert.equal(models.providers['google-vertex'].modelOverrides['gemini-4-argon'].name,'Vision | Images, scans and floorplans');
-assert.equal(settings.modelThinkingLevels['google-vertex/gemini-4-argon'],'high');
+assert.equal(models.providers['google-vertex'].modelOverrides['gemini-4-hydrogen'].name,'Vision | Images, scans and floorplans');
+assert.equal(settings.modelThinkingLevels['google-vertex/gemini-4-hydrogen'],'high');
+assert(!Object.hasOwn(settings.modelThinkingLevels,'google-vertex/gemini-4-argon'));
+assert(!Object.hasOwn(models.providers['google-vertex'].modelOverrides,'gemini-4-argon'));
 assert(router.models.some(m=>m.id==='Kimi K3'),'All-model catalog must preserve Kimi');
 assert(router.models.some(m=>m.id==='DeepSeek V4 Flash'),'Worker catalog must preserve DeepSeek outside picker scope');
 // The installed resolver proves scope patterns select the same seven canonical IDs.
@@ -54,7 +56,7 @@ const runtimeDir=path.join(managed,'releases',fs.readFileSync(path.join(managed,
 const {resolveModelScopeFromModels}=await import(path.join(runtimeDir,'dist/core/model-resolver.js'));
 const available=[
  ...router.models.map(model=>({...model,provider:'ai-model-router'})),
- {provider:'google-vertex',id:'gemini-4-argon',name:models.providers['google-vertex'].modelOverrides['gemini-4-argon'].name},
+ {provider:'google-vertex',id:'gemini-4-hydrogen',name:models.providers['google-vertex'].modelOverrides['gemini-4-hydrogen'].name},
 ];
 const resolved=resolveModelScopeFromModels(settings.enabledModels,available);
 assert.deepEqual(resolved.diagnostics,[]);

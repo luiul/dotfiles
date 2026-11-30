@@ -7,7 +7,7 @@
     "ai-model-router/GPT-6.1 Sol",
     "ai-model-router/GLM 5.3",
     "ai-model-router/GPT-6 Luna",
-    "google-vertex/gemini-4-argon",
+    "google-vertex/gemini-4-hydrogen",
     "ai-model-router/GLM 5.3 Flash"
   ],
   "enableAnalytics": false,
@@ -46,7 +46,7 @@
     "ai-model-router/GPT-6.1 Sol": "medium",
     "ai-model-router/GPT-6 Luna": "low",
     "ai-model-router/GLM 5.3 Flash": "off",
-    "google-vertex/gemini-4-argon": "high"
+    "google-vertex/gemini-4-hydrogen": "high"
   },
   "extensions": [
     "-builtin:mcp"

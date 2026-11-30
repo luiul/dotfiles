@@ -16,7 +16,9 @@ Use GLM 5.3 Flash off for bounded review, explicit web summaries, and Hermes mai
 
 [Grove](https://github.com/luiul/grove) owns the router catalog and display names in `~/projects/personal/grove/store.json` and `overlay.json`. [The preserved source commit](https://github.com/luiul/grove/commit/853e0b9ac26e0affbe71b6c6ddd3236f07fa4293) reproduces the Sol 6.1 Think favorite. Use that source or newer reviewed catalog data when running sync. A dotfiles snapshot alone does not preserve the catalog source.
 
-Argon resolves from the live discovered catalog in `~/.pi/agent/models-store.json`. Pi 1.5.0's bundled Vertex catalog does not contain it. A fresh installation needs successful catalog discovery before the Vision favorite can resolve. The model-role test uses a synthetic Argon record, so that test does not prove fresh-install availability.
+The global Vision favorite is now native Vertex Hydrogen high. Project-specific defaults remain unchanged. Hydrogen resolves from the live discovered catalog in `~/.pi/agent/models-store.json`. A fresh installation needs a catalog that contains it before the Vision favorite can resolve. The model-role test uses a synthetic Hydrogen record, so that test does not prove fresh-install availability. Historical Argon fixture results remain Argon results and do not measure Hydrogen.
+
+Sol 6.2 medium is the model comparison benchmark, not the daily default. Keep Sol 6.1 medium for daily use. The dated public scores, task costs and limits are documented in [Grove's model comparison benchmark](https://github.com/luiul/grove#model-comparison-benchmark).
 
 The Git filter `strip-pi-thinkinglevel` removes the session-wide `defaultThinkingLevel` from committed settings. Keep that local preference separate. The committed `modelThinkingLevels` map sets Sol 6.1 medium, Terra high and the other model startup levels. Package snapshots retain the installed Plannotator extension and existing helper versions.
 

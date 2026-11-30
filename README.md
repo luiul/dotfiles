@@ -144,7 +144,7 @@ Roles are short display names on existing model records. Pi shows each role and 
 | Router GPT-6.1 Sol | Think | Hard problems and advice | Medium |
 | Router GLM 5.3 | Budget | Lower-cost coding | High |
 | Router GPT-6 Luna | Quick | Lookups and simple tasks | Low |
-| Vertex Gemini 4 Argon | Vision | Images, scans and floorplans | High |
+| Vertex Gemini 4 Hydrogen | Vision | Images, scans and floorplans | High |
 | Router GLM 5.3 Flash | Helper | Summaries and memory checks | Off |
 
 Sol 6.1 medium is the startup model and Think favorite. Terra high remains the Daily alternative. GLM remains the measured budget alternative, and Luna is for bounded work. Helper is not a deep code reviewer. Other specialists remain under Tab → all. Use exact provider/model IDs to select a specific route. If editor autocomplete expands a filter before submission, press Escape before Enter.

@@ -77,6 +77,15 @@
         "grove": { "runs": 2, "passed": 2, "timedOut": 0, "totalUsd": 0.002205145 }
       }
     },
+    "google-vertex/gemini-4-hydrogen": {
+      "score": 51,
+      "benchmark": "Artificial Analysis Intelligence Index",
+      "version": "v5.0.2",
+      "effort": "high",
+      "reviewed": "2026-11-30",
+      "url": "https://artificialanalysis.ai/models/comparisons/gemini-4-hydrogen-vs-gpt-6-2-sol",
+      "qualifier": "Public score is not a vision or floorplan benchmark. No local Hydrogen task-cost or vision results are recorded."
+    },
     "google-vertex/gemini-4-argon": {
       "score": 50,
       "benchmark": "Artificial Analysis Intelligence Index",

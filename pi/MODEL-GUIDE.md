@@ -1,6 +1,6 @@
 # Scoped model guide
 
-`/model-guide` compares the current session's scoped models without selecting one. Native `/model`, Tab, model cycling and default selection stay unchanged. The seven global favorites are Terra high (Daily), Kimi K3.1 Pro high (Code), router GPT-6.1 Sol medium (Think), GLM high (Budget), Luna low (Quick), Argon high (Vision) and GLM Flash off (Helper). Sol 6.1 medium is the default. Terra high remains the Daily alternative.
+`/model-guide` compares the current session's scoped models without selecting one. Native `/model`, Tab, model cycling and default selection stay unchanged. The seven global favorites are Terra high (Daily), Kimi K3.1 Pro high (Code), router GPT-6.1 Sol medium (Think), GLM high (Budget), Luna low (Quick), Hydrogen high (Vision) and GLM Flash off (Helper). Sol 6.1 medium is the default. Terra high remains the Daily alternative.
 
 ## Use
 
@@ -21,13 +21,13 @@ The comparison respects the actual session scope, including project settings and
 
 Matching effort does not prove matching provider behavior. Kimi's published effort is unverified. GLM's available max score is not a high score. Flash's reasoning-version score is not an off score. Missing or mismatched evidence is labelled unknown. The review date is shown without an automatic expiry rule. Future dates are flagged. Invalid records are ignored, while valid records and catalog fields remain available.
 
-Prices are catalog values per million tokens, not costs per successful task or verified invoices. Zero is displayed as a catalog value, not free usage. Flat prices can omit long-context tiers and other provider charges. Argon's intelligence score is not a vision benchmark. No overall ranking is calculated.
+Prices are catalog values per million tokens, not costs per successful task or verified invoices. Zero is displayed as a catalog value, not free usage. Flat prices can omit long-context tiers and other provider charges. Hydrogen's intelligence score is not a vision benchmark. No overall ranking is calculated.
 
 ## Local workflow evidence
 
 The [November snapshot](https://github.com/luiul/dotfiles/issues/105#issuecomment-6829658619) records the seven models at their configured effort. Six small runs comprise four automated offline code checks, one SQL query and one constraint review. The SQL and review outputs were inspected separately, not scored as six automated passes. GLM's review included an unsupported dirty-file-location claim, which remains a caveat.
 
-Small batch spend includes all six runs. Mean small-run spend divides that batch by six, not by an invented success count. The Grove test is one real profile-selection bug repeated without execution or test feedback. Hidden regression checks judge each patch after the model finishes. Spend per passing patch includes failed attempts and divides total spend by passing patches. No passing patch means the value is undefined, not zero; the total failed-attempt spend remains visible. Argon timed out once and was not repeated.
+Small batch spend includes all six runs. Mean small-run spend divides that batch by six, not by an invented success count. The Grove test is one real profile-selection bug repeated without execution or test feedback. Hidden regression checks judge each patch after the model finishes. Spend per passing patch includes failed attempts and divides total spend by passing patches. No passing patch means the value is undefined, not zero; the total failed-attempt spend remains visible. Argon timed out once and was not repeated. Its historical evidence stays under its own model ID. Hydrogen has no local fixture snapshot; Argon's results do not transfer to it.
 
 These are Pi estimates from configured rates, not invoices or general cost per production task. No vision benchmark is included. Results at another configured effort show not tested. A future local snapshot is not used. Bad local records are dropped without losing valid public scores or catalog data.
 

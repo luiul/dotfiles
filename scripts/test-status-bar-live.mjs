@@ -516,6 +516,38 @@ async function lifecycle(mode) {
     await wait(host, (screen) => screen.includes(`session ${cloned.uuid}`), 'footer enabled again');
   } finally { await stop(host); }
 }
+async function namedSession(mode) {
+  const host = await start(mode, { width: 160 });
+  try {
+    await command(host, '/sb-live-snapshot statuses');
+    const name = 'personal / notes / Obsidian task board';
+    const id = current(host).uuid;
+    await command(host, `/name ${name}`);
+    for (const width of [160, 100, 80, 60]) {
+      host.width = width;
+      driver.resize(host, width, 32);
+      const screen = await wait(host, text => {
+        const rows = footer(text, width);
+        const row = rows.at(-1);
+        return row.includes(id) && row.includes(width >= 100 ? name : 'name personal');
+      }, `named session at ${width} columns`);
+      const rows = footer(screen, width);
+      assert(rows.at(-1).startsWith(`session ${id}`));
+      assert(rows[0].includes('$0.036'), 'Name must not hide cost');
+      check(`${mode}: named session remains visible beside full UUID at ${width} columns`);
+    }
+    const next = 'personal / notes / Updated board topic';
+    await command(host, `/name ${next}`);
+    await wait(host, text => footer(text, 60).at(-1).includes('name personal'), 'renamed narrow footer');
+    host.width = 100;
+    driver.resize(host, 100, 32);
+    await wait(host, text => footer(text, 100).at(-1).includes(next), 'updated name after resize');
+    const records = readFileSync(current(host).session, 'utf8').trim().split('\n').map(JSON.parse);
+    assert.equal(records.findLast(e => e.type === 'session_info').name, next);
+    assert.equal(records[0].id, id);
+    check(`${mode}: rename updates the footer and persisted name without replacing the session`);
+  } finally { await stop(host); }
+}
 async function fresh(mode) {
   const host = await start(mode, { width: 44, seeded: false });
   try {
@@ -573,6 +605,7 @@ try {
   for (const mode of ['regular', 'fullscreen']) {
     await scenario(`${mode} selected branch accounting`, () => accounting(mode));
     await scenario(`${mode} footer lifecycle`, () => lifecycle(mode));
+    await scenario(`${mode} session name visibility`, () => namedSession(mode));
     await scenario(`${mode} fresh and unavailable context`, () => fresh(mode));
     await scenario(`${mode} unknown context and cwd fallback`, () => fallback(mode, true));
     await scenario(`${mode} auto compaction off`, () => fallback(mode, false));

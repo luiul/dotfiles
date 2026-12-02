@@ -535,7 +535,13 @@ export default function (pi: ExtensionAPI) {
 						text: theme.fg("dim", width >= 44 ? "session " : "") + theme.fg("muted", id),
 						priority: 0, required: true, minWidth: Math.min(width, width >= 44 ? id.length + 8 : id.length),
 					};
-					const sessionName: FooterSegment = { text: name ? label("name", name) : "", priority: 6, minWidth: 10 };
+					const nameText = name ? label("name", name) : "";
+					// Reserve the name after the full UUID, before optional meters. Use
+					// available space for the topic, not just its domain prefix.
+					const sessionName: FooterSegment = {
+						text: nameText, priority: 1, required: true,
+						minWidth: Math.min(visibleWidth(nameText), 60, Math.max(10, width - visibleWidth(session.text) - 2)),
+					};
 
 					const detail = width >= DETAIL_WIDTH;
 					const checkoutRow = fitGroups(identity, [spending, ...(detail ? traffic : []), ...gitStatus], width);
@@ -604,6 +610,10 @@ export default function (pi: ExtensionAPI) {
 		turnStartedAt = null;
 		git = { dirty: 0, ahead: 0, behind: 0 };
 		startFooter(ctx);
+	});
+
+	pi.on("session_info_changed", async (_event, ctx) => {
+		if (isTerminal(ctx)) footerTui?.requestRender();
 	});
 
 	pi.registerCommand("statusbar", {

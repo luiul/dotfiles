@@ -669,12 +669,28 @@ if (baselineCode) {
 		assert.ok(text(80).includes("87654321-1234-4321-abcd-112233445566"));
 		assert.ok(!text(200).includes("12345678-abcd"));
 	});
-	check("long session names yield to right-side status and cost", () => {
+	check("session name stays visible before crowded optional meters", () => {
+		const savedName = state.ctx.sessionManager.getSessionName;
+		const savedMeter = state.statuses.get("meter")!;
+		const name = "personal / notes / Obsidian task board";
+		state.ctx.sessionManager.getSessionName = () => name;
+		state.statuses.set("meter", "crowded meter ".repeat(30));
+		for (const width of [60, 79, 80, 100, 120, 160]) {
+			const rows = state.footer.render(width).map(strip);
+			assert.ok(rows.at(-1)!.includes("name personal"), `${width}: ${rows.at(-1)}`);
+			if (width >= 100) assert.ok(rows.at(-1)!.includes(name), `${width}: ${rows.at(-1)}`);
+			assert.ok(rows.at(-1)!.includes(state.ctx.sessionManager.getSessionId()));
+			assert.ok(rows.every(row => visibleWidth(row) <= width));
+		}
+		state.ctx.sessionManager.getSessionName = savedName;
+		state.statuses.set("meter", savedMeter);
+	});
+	check("long session names shorten after the full UUID and preserve cost", () => {
 		const saved = state.ctx.sessionManager.getSessionName;
 		state.ctx.sessionManager.getSessionName = () => "session-title-".repeat(100);
 		const rows = state.footer.render(120).map(strip);
 		assert.ok(rows[2].startsWith(`session ${state.ctx.sessionManager.getSessionId()}`));
-		assert.ok(rows[2].includes("plain status") && rows[2].includes("hit 80%"));
+		assert.ok(rows[2].includes("name session-title-"));
 		assert.ok(rows[0].includes("$0.123"));
 		assert.equal(visibleWidth(rows[2]), 120);
 		assert.ok(rows[2].includes("…"));
@@ -1002,6 +1018,15 @@ for (const identity of ["/repo/one\n/repo/one/.git\n/repo/one/.git\n", "/repo/li
 	changed("render cache follows mutable model display names", () => { state.ctx.model.name = "Changed model"; });
 	changed("render cache follows thinking level changes", () => { h.thinking = "low"; });
 	changed("render cache follows session names", () => { state.ctx.sessionManager.getSessionName = () => "Changed session"; });
+	const beforeRenameRenders = state.renders;
+	const beforeRenameCalls = h.calls.length;
+	const beforeRenameTimers = h.timers.size;
+	await h.fire("session_info_changed", state);
+	check("rename requests an immediate repaint without new resources", () => {
+		assert.equal(state.renders, beforeRenameRenders + 1);
+		assert.equal(h.calls.length, beforeRenameCalls);
+		assert.equal(h.timers.size, beforeRenameTimers);
+	});
 	changed("render cache follows UUID changes", () => { state.ctx.sessionManager.getSessionId = () => "87654321-1234-4321-abcd-112233445566"; });
 	changed("render cache follows Git branch labels", () => { state.branchLabel = "next-branch"; });
 	changed("render cache follows same-map status replacement", () => { state.statuses.set("meter", "next status"); });

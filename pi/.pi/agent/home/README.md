@@ -20,4 +20,4 @@ node --test scripts/test-home-session-name.mjs
 node scripts/test-home-session-name-live.mjs --live
 ```
 
-Unit checks cover naming, input validation, the current-session API, and readback errors. The opt-in live check uses real Hub settings and one configured-model turn through RPC. It verifies project discovery, trust and memory controls, the tool call, the unchanged session ID, and the applied name. It shuts down its child and preserves evidence in Hub's ignored `.local/` directory. It does not test terminal rendering or a name inferred from a long conversation.
+Unit checks cover naming, input validation, the current-session API, and readback errors. The opt-in live check uses real Hub settings and one configured-model turn through RPC. It verifies project discovery, trust and memory controls, the tool call, the unchanged session ID, and the applied name. It shuts down its child and preserves evidence under `~/.local/state/hub/session-name-*/`, outside the Hub checkout. The evidence directory is created when needed; Hub does not need a `.local/` directory. It does not test terminal rendering or a name inferred from a long conversation.

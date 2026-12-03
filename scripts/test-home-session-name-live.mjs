@@ -9,7 +9,9 @@ import path from 'node:path';
 
 assert(process.argv.includes('--live'), 'Pass --live to permit a real model turn.');
 const hub = path.join(os.homedir(), 'projects/hub');
-const root = fs.mkdtempSync(path.join(hub, '.local/session-name-'));
+const evidence = path.join(os.homedir(), '.local/state/hub');
+fs.mkdirSync(evidence, { recursive: true, mode: 0o700 });
+const root = fs.mkdtempSync(path.join(evidence, 'session-name-'));
 const probe = path.join(root, 'probe.ts');
 fs.writeFileSync(probe, `import { loadUnifiedConfig } from ${JSON.stringify(path.join(os.homedir(), '.pi/agent/npm/node_modules/pi-blackhole/src/core/unified-config.ts'))};
 export default function(pi) {

@@ -19,21 +19,21 @@ The script is idempotent and prompts before each step. It will:
 
 ## Project homes and worktrees
 
-Use [Home](https://github.com/luiul/home) at `~/projects/home` for new project navigation, investigation, and coordination. It has separate domain catalogs, routing instructions, and private recovery records. Use named sessions per workstream and keep implementation in each target repo's worktree.
+Use [Hub](https://github.com/luiul/hub) at `~/projects/hub` for project navigation, investigation, and coordination. Use named sessions per workstream and keep implementation in each target repo's worktree.
 
-Review Home's local settings and accept project trust through the normal interactive flow before entering work content. The live checkout passed trusted startup with no Hermes tools and Blackhole memory off. These settings are ignored local files, so a clone or package update needs its own verification. Ordinary history, Context Mode, recall, and same-account access remain. This is not a security or no-storage boundary.
+Review Hub's local settings and accept project trust through the normal interactive flow before entering work content. Verify that Hermes tools are absent and Blackhole observation is off. These settings are ignored local files, so a clone or package update needs its own verification. Ordinary history, Context Mode, recall, and same-account access remain. This is not a security or no-storage boundary.
 
 The old `~/projects/personal/personal-home` and `~/projects/hellofresh/hf-home` checkouts remain recovery locations. Existing streams keep their original registry as authority until individually migrated and verified. Their transcripts and private artifacts are not deleted by consolidation.
 
 | Need | Start here |
 | --- | --- |
-| Investigate or locate code or config | Ask Pi in Home. For an existing ticket, `jira-worktree <key>` offers `investigate`, which copies a prompt for Home without creating a worktree. |
-| Plan or coordinate work across repos | Stay in Home, even if you know which repos are involved. Use plain chat by default. Use [`/orca <task>`](orca/README.md#coordinate-a-task-with-orca) when you need separate workers that report back to this Pi session. |
-| Create a HelloFresh Jira ticket | Start a fresh Pi session at `~/projects/hellofresh`. Use `/skill:create-hellofresh-ticket`, not Home. |
+| Investigate or locate code or config | Ask Pi in Hub. For an existing ticket, `jira-worktree <key>` offers `investigate`, which copies a prompt without creating a worktree. |
+| Plan or coordinate work across repos | Stay in Hub, even if you know which repos are involved. Use plain chat by default. Use [`/orca <task>`](orca/README.md#coordinate-a-task-with-orca) when you need separate workers that report back to this Pi session. |
+| Create a HelloFresh Jira ticket | Start a fresh Pi session at `~/projects/hellofresh`. Use `/skill:create-hellofresh-ticket`, not Hub. |
 | Manually open a target repo | From your interactive shell, `cop orca <repo> -b <branch>` sets up or reuses the checkout and selects Pi in Orca. Use the required ticket branch for HelloFresh work. |
 | Delegate without moving focus | The coordinator uses `wt` or `cop new`, verifies setup, then launches or assigns work through Orca in the exact existing workspace. Background workers must be visible without selecting them. |
 
-**Which rules apply.** [Global Pi instructions](pi/.pi/agent/AGENTS.md) set defaults. Home's root instructions stay generic. For HelloFresh work, even through a personal tool, the coordinator explicitly reads `~/projects/hellofresh/AGENTS.md` and its glossary before access or delegation. The target repo's instructions add local rules without relaxing work approval or privacy rules. [`/orca`](pi/.pi/agent/prompts/orca.md) adds coordination steps, not authority.
+**Which rules apply.** [Global Pi instructions](pi/.pi/agent/AGENTS.md) set defaults. Hub's root instructions stay generic. For HelloFresh work, even through a personal tool, the coordinator explicitly reads `~/projects/hellofresh/AGENTS.md` and its glossary before access or delegation. The target repo's instructions add local rules without relaxing work approval or privacy rules. [`/orca`](pi/.pi/agent/prompts/orca.md) adds coordination steps, not authority.
 
 **Which tool owns what.** [Coppice](https://github.com/luiul/coppice) calls [Worktrunk](https://worktrunk.dev) for worktree setup. `cop orca` also opens Pi in Orca. `cop new` does not. Worktrunk owns worktree creation and removal. [Orca](orca/README.md) opens and tracks workspaces and workers, but does not create or remove Worktrunk worktrees. Pi reads instructions and does the work. See [worktree setup and inherited instructions](docs/dev-setup-overview.md#setup-hooks) for how linked checkouts work.
 

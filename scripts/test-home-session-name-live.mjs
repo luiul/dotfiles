@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Opt-in live RPC check. Uses real Home settings and the configured model. */
+/** Opt-in live RPC check. Uses real Hub settings and the configured model. */
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -8,23 +8,23 @@ import os from 'node:os';
 import path from 'node:path';
 
 assert(process.argv.includes('--live'), 'Pass --live to permit a real model turn.');
-const home = path.join(os.homedir(), 'projects/home');
-const root = fs.mkdtempSync(path.join(home, '.local/session-name-'));
+const hub = path.join(os.homedir(), 'projects/hub');
+const root = fs.mkdtempSync(path.join(hub, '.local/session-name-'));
 const probe = path.join(root, 'probe.ts');
 fs.writeFileSync(probe, `import { loadUnifiedConfig } from ${JSON.stringify(path.join(os.homedir(), '.pi/agent/npm/node_modules/pi-blackhole/src/core/unified-config.ts'))};
 export default function(pi) {
   pi.registerCommand('session-name-fixture-check', {handler: async(_args,ctx)=>{
     const tools=pi.getAllTools().map(t=>t.name);
-    if(!ctx.isProjectTrusted()) throw new Error('Home project trust is not active');
+    if(!ctx.isProjectTrusted()) throw new Error('Hub project trust is not active');
     if(tools.some(n=>/hermes|memory_(search|store|recall)/i.test(n))) throw new Error('Hermes tools are present');
     if(loadUnifiedConfig(ctx.cwd).memory!==false) throw new Error('Blackhole observational memory is on');
     if(!tools.includes('set_session_name')) throw new Error('Naming tool was not discovered');
-    ctx.ui.notify('PASS trusted Home, Hermes absent, observational memory off, naming tool discovered','info');
+    ctx.ui.notify('PASS trusted Hub, Hermes absent, observational memory off, naming tool discovered','info');
   }});
 }`);
 const env = { ...process.env };
 for (const key of ['PI_SESSION_ID', 'PI_SESSION_FILE', 'PI_BLACKHOLE_ROOT_SESSIONS', 'PI_SUBAGENT']) delete env[key];
-const child = spawn(path.join(os.homedir(), '.pi/agent/bin/pi'), ['--mode', 'rpc', '--session-dir', root, '--no-mcp', '--tools', 'set_session_name', '--thinking', 'off', '-e', probe], { cwd: home, env, stdio: ['pipe', 'pipe', 'pipe'] });
+const child = spawn(path.join(os.homedir(), '.pi/agent/bin/pi'), ['--mode', 'rpc', '--session-dir', root, '--no-mcp', '--tools', 'set_session_name', '--thinking', 'off', '-e', probe], { cwd: hub, env, stdio: ['pipe', 'pipe', 'pipe'] });
 const closed = once(child, 'close');
 const records = [], pending = new Map();
 let buffer = '', stderr = '', seq = 0;
@@ -61,7 +61,7 @@ try {
   assert.equal(command.sourceInfo.scope, 'project');
   console.log('PASS /name-session auto-discovered with project scope using live settings');
   await request('prompt', { message: '/session-name-fixture-check' });
-  assert(records.some(r => r.type === 'extension_ui_request' && /PASS trusted Home/.test(r.message ?? '')), 'Effective startup controls were not verified');
+  assert(records.some(r => r.type === 'extension_ui_request' && /PASS trusted Hub/.test(r.message ?? '')), 'Effective startup controls were not verified');
   console.log('PASS effective trust and memory controls before model content');
   const before = await request('get_state');
   const result = await request('prompt', { message: '/name-session personal Obsidian task board' });

@@ -45,7 +45,7 @@ Before deleting a disposable registered repo, close its terminal tabs with `orca
 
 Use plain chat unless you need separate Orca workers. `/orca <task>` makes the current Pi session the coordinator and brings worker results back to that chat. See [Project homes and worktrees](../README.md#project-homes-and-worktrees) for where to start.
 
-Use [Home](https://github.com/luiul/home) at `~/projects/home` for new personal or HelloFresh workstreams, with a separate named Pi session per stream. The rollout checked trusted startup, exact-ID synthetic conversation restoration, and human-observed worker visibility without focus changes. For HelloFresh work, read `~/projects/hellofresh/AGENTS.md` and its glossary explicitly; Home does not inherit that policy by location. Keep implementation in the target repo's worktree. Legacy sessions remain in their original homes until individually migrated. Follow Home's README for startup checks and recovery limits.
+Use [Hub](https://github.com/luiul/hub) at `~/projects/hub` for new personal or HelloFresh workstreams, with a separate named Pi session per stream. For HelloFresh work, read `~/projects/hellofresh/AGENTS.md` and its glossary explicitly. Hub does not inherit that policy by location. Keep implementation in the target repo's worktree. Legacy sessions keep their original identities. Follow Hub's README for startup checks and recovery limits.
 
 Background workers must appear in Orca without selecting their workspace, tab, or application. Do not use focus, activation, terminal switching, or a switch-back workaround. Verify actual sidebar visibility separately from a successful launch receipt. `cop orca` remains the manual entry point and intentionally opens the verified Pi terminal.
 
@@ -120,7 +120,7 @@ Discover maps the actual environment. Research compares evidence and options. De
 
 ### Copyable examples
 
-Each line is a request, not an enforced mode switch. Use the same command from Home or a target repo's Pi session.
+Each line is a request, not an enforced mode switch. Use the same command from Hub or a target repo's Pi session.
 
 ```text
 /orca Find the repos that define and consume this export. Read-only. Return the evidence and gaps.

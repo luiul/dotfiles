@@ -96,10 +96,10 @@ try {
     assert(!ready.commands.includes('sso'), 'Retired SSO command returned');
     await wait(() => screen().includes('GPT-6.1 Sol [ai-model-router]'));
     await send('/image-cap'); await wait(() => screen().includes('Image cap: 8 per request'));
-    await send('/model google-vertex/gemini-4-argon');
-    await wait(() => screen().includes('gemini-4-argon [google-vertex]'));
+    await send('/model google-vertex/gemini-4-hydrogen');
+    await wait(() => screen().includes('gemini-4-hydrogen [google-vertex]'));
     await send('/fixture-state'); await wait(() => notes().some(e => e.type === 'state'));
-    assert.deepEqual(notes().find(e => e.type === 'state'), { type: 'state', model: 'gemini-4-argon', effort: 'high' });
+    assert.deepEqual(notes().find(e => e.type === 'state'), { type: 'state', model: 'gemini-4-hydrogen', effort: 'high' });
     await send('/image-cap'); await wait(() => screen().includes('inactive') && screen().includes('google-vertex'));
     await send('/model-guide'); await wait(() => screen().includes('Compare two scoped models'));
     driver.key(host, 'escape');

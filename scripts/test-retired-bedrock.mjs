@@ -18,7 +18,7 @@ assert(!Object.hasOwn(models.providers, 'amazon-bedrock'), 'Retired provider ove
 // Only the retired map is forbidden. Grove may keep other current or future metadata.
 assert(!Object.hasOwn(models.grove ?? {}, 'bedrock'), 'Retired region map must not return');
 assert(models.providers['ai-model-router'].models.some(model => model.id === 'Claude Haiku 5.5'));
-assert(models.providers['google-vertex'].modelOverrides['gemini-4-argon']);
+assert(models.providers['google-vertex'].modelOverrides['gemini-4-hydrogen']);
 for (const file of ['settings.json', 'subagents.json', 'hermes-memory-config.json', 'model-guide.json', 'web-search.json', 'pi-blackhole/pi-blackhole-config.json']) {
   assert(!/amazon-bedrock|bedrock-converse|sso-bedrock/i.test(read(agent + file)), file);
 }

@@ -8,34 +8,6 @@
     // "workbench.tree.indent": 14,
     "workbench.list.openMode": "doubleClick",
     // "workbench.fontAliasing": "antialiased",
-    // UI font (file explorer, sidebar, tabs) via Custom UI Style: match the editor font
-    "custom-ui-style.font.sansSerif": "'JetBrainsMono Nerd Font Mono', -apple-system, sans-serif",
-    "custom-ui-style.stylesheet": {
-        // Smaller UI font. VS Code sets explicit px sizes on many parts, so each
-        // must be overridden individually (a bare .monaco-workbench rule loses).
-        ".monaco-workbench": "font-size: 11px",
-        // Sidebar, panel and editor part contents (file explorer, search, SCM, ...)
-        ".monaco-workbench .part > .content": "font-size: 11px !important;",
-        // Editor tab labels
-        ".monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab .tab-label a": "font-size: 11px !important;",
-        // Status bar: 11px font, 18px height (default 22px), tighter item padding so
-        // more entries fit before they overflow into the ... menu. Same caveat as the
-        // panel header rules above: if a VS Code update misaligns items, delete these.
-        ".monaco-workbench .part.statusbar": "font-size: 11px !important; height: 18px !important;",
-        ".monaco-workbench .part.statusbar > .items-container > .statusbar-item": "line-height: 18px !important;",
-        ".monaco-workbench .part.statusbar > .items-container > .statusbar-item > .statusbar-item-label": "margin-left: 2px !important; margin-right: 2px !important; padding-left: 4px !important; padding-right: 4px !important;",
-        // Section headers (EXPLORER, OUTLINE, TERMINAL, ...)
-        ".monaco-workbench .part > .title > .title-label h2, .monaco-pane-view .pane > .pane-header h3.title": "font-size: 11px !important;",
-        // Window title in title bar
-        ".monaco-workbench .part.titlebar > .titlebar-container > .titlebar-center > .window-title": "font-size: 11px !important;",
-        // Slim the panel header row (the TERMINAL / PROBLEMS / OUTPUT tabs). ~35px by
-        // default; no native setting exists. If a VS Code update misaligns the icons,
-        // delete these rules.
-        ".monaco-workbench .part.panel > .title": "height: 24px !important; min-height: 24px !important;",
-        ".monaco-workbench .part.panel > .title > .composite-bar-container, .monaco-workbench .part.panel > .title > .panel-switcher-container": "height: 24px !important; min-height: 24px !important;",
-        ".monaco-workbench .part.panel > .title .monaco-action-bar, .monaco-workbench .part.panel > .title .monaco-action-bar .action-item": "height: 24px !important;",
-        ".monaco-workbench .part.panel > .title .monaco-action-bar .action-label": "font-size: 11px !important; line-height: 24px !important; padding-top: 0 !important; padding-bottom: 0 !important;"
-    },
     "workbench.colorCustomizations": {
         // Blue outline on the focused pane, so the focused editor group is
         // easy to spot. Also tints focus outlines in lists and inputs.
@@ -467,6 +439,5 @@
     // swallow Cmd+keys (e.g. Cmd+M minimize) as CSI-u escape sequences sent to the app.
     // Only cost: super+key bindings in TUIs stop working; pi has none by default.
     "terminal.integrated.enableKittyKeyboardProtocol": false,
-    "custom-ui-style.reloadWithoutPrompting": true,
     "workbench.statusBar.visible": false
 }

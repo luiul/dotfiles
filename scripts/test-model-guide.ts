@@ -29,13 +29,13 @@ console.log("PASS command-only registration and non-TUI guard; no hooks, tools o
 const text = readFileSync(new URL("../pi/.pi/agent/model-guide.json", import.meta.url), "utf8");
 const data = parseEvidence(text);
 assert.equal(data.warning, undefined);
-assert.equal(Object.keys(data.evidence).length, 8);
+assert.equal(Object.keys(data.evidence).length, 9);
 for (const malformed of ["{}", "null", "{bad", '{"version":1,"models":[]}']) assert(parseEvidence(malformed).warning);
 const raw = JSON.parse(text), key = "ai-model-router/GPT-6.1 Terra";
 for (const field of ["score", "url", "reviewed", "effort"]) {
 	const altered = structuredClone(raw); altered.models[key][field] = field === "score" ? -1 : field === "reviewed" ? "2026-02-30" : "";
 	const result = parseEvidence(JSON.stringify(altered)); assert(result.warning); assert(!result.evidence[key]);
-	assert.equal(Object.keys(result.evidence).length, 7);
+	assert.equal(Object.keys(result.evidence).length, 8);
 }
 const temp = mkdtempSync(join(tmpdir(), "model-guide-unit-"));
 try {
@@ -63,6 +63,11 @@ assert.equal(rows[2].role, "Think"); assert.equal(rows[2].configured, "medium");
 assert.equal(intelligence(rows[2]).text, "II 46 @ medium");
 assert.equal(rows[2].evidence?.local?.small.totalUsd, 0.0451822);
 assert.equal(data.evidence["ai-model-router/GPT-6.1 Sol"].local!.small.totalUsd, 0.0451822);
+assert.equal(rows[5].key, "google-vertex/gemini-4-hydrogen");
+assert.equal(rows[5].configured, "high");
+assert.equal(intelligence(rows[5]).text, "II 51 @ high");
+assert.equal(rows[5].evidence?.version, "v5.0.2");
+assert.equal(rows[5].evidence?.local, undefined, "Argon results must not transfer to Hydrogen");
 assert.equal(intelligence(rows[0]).text, "II 42 @ high");
 assert(intelligence(rows[1]).text.includes("unknown at high"));
 assert(intelligence(rows[3]).text.includes("published 32 @ max"));
@@ -172,7 +177,10 @@ assert(activeOther.render(112).join("\n").indexOf("GPT-6.1 Sol") < activeOther.r
 const duplicateSearch = new GuideView(rows, getThemeByName("dark")!, kb, { ...tui, terminal: { rows: 50 } }, () => {}, "terra");
 assert(duplicateSearch.render(112).join("\n").includes("Kimi K3.1 Pro"));
 assert(duplicateSearch.render(112).join("\n").includes("GPT-6.1 Terra"));
-const argon = new GuideView(rows, getThemeByName("dark")!, kb, { ...tui, terminal: { rows: 50 } }, () => {}, "argon");
+// Argon is no longer scoped. Keep its historical timeout coverage on an explicit row.
+const argonRow = guideRows([{ model: { ...scope[5].model, id: "gemini-4-argon", name: "Gemini 4 Argon" }, thinkingLevel: "high" }], settings, undefined, "high", data.evidence)[0];
+assert.equal(argonRow.evidence?.local?.grove.timedOut, 1);
+const argon = new GuideView([rows[0], argonRow], getThemeByName("dark")!, kb, { ...tui, terminal: { rows: 50 } }, () => {}, "argon");
 assert(argon.render(112).join("\n").includes("0/1 passed; no test feedback; 1 timeout"));
 const futureLocalRows = structuredClone(rows);
 futureLocalRows[0].evidence!.local!.date = "2999-01-01";

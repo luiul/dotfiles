@@ -46,7 +46,7 @@ Keep lazy MCP connections, proxy tools, and the ten-minute idle timeout in `mcp-
 
 ## Benchmarks
 
-The maintained fixtures compare saved source with the candidate on the same installed Pi. Run them sequentially, with no other benchmark workers. Keep baseline source and the reports for review:
+The maintained fixtures compare saved source with the candidate on the same installed Pi. The setup benchmark and Zen instrumentation are reviewed for exact Pi 1.8.0 and reject other versions until reviewed. The speed and provider-cache benchmarks resolve `install/current-version` once per run for matching CLI, skill-loader and report versions. Run the offline guard and path checks with `node scripts/test-pi18-fixture-compat.mjs`. Run benchmarks sequentially, with no other benchmark workers. Keep baseline source and the reports for review:
 
 ```sh
 node scripts/bench-pi-setup.mjs --baseline /path/to/saved-checkout --mode rpc --output /tmp/pi-setup-rpc.json

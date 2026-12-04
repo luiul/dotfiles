@@ -15,11 +15,11 @@ export default async function (pi: ExtensionAPI) {
 		JSON.stringify({ type, pid: process.pid, mono: Number(process.hrtime.bigint()) / 1e6, elapsed: performance.now(), ...data }) + "\n");
 	const componentPath = process.env.ZEN_LIVE_TOOL_COMPONENT!;
 	const packageRoot = join(dirname(componentPath), "../../../..");
-	assert.equal(JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8")).version, "1.7.0");
+	assert.equal(JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8")).version, "1.8.0");
 	const { ToolExecutionComponent } = await import(pathToFileURL(componentPath).href);
 	const proto = ToolExecutionComponent.prototype;
 	for (const method of ["render", "updateResult", "updateArgs", "setArgsComplete", "markExecutionStarted", "setExpanded"])
-		assert.equal(typeof proto[method], "function", `Missing Pi 1.7.0 component method: ${method}`);
+		assert.equal(typeof proto[method], "function", `Missing Pi 1.8.0 component method: ${method}`);
 	assert.equal(typeof ProcessTerminal.prototype.write, "function", "Missing terminal write probe");
 	const originalRender = proto.render, originalResult = proto.updateResult, originalComplete = proto.setArgsComplete,
 		originalWrite = ProcessTerminal.prototype.write;
@@ -34,7 +34,7 @@ export default async function (pi: ExtensionAPI) {
 			assert(component.args && typeof component.args === "object", "Missing actual argument state");
 		} catch (error) { note("fixture-error", { error: String(error) }); throw error; }
 	};
-	note("instrumentation", { version: "1.7.0", componentPath });
+	note("instrumentation", { version: "1.8.0", componentPath });
 	// Instrument actual host components, not a second component simulation. Never trigger a paint here.
 	proto.render = function (width: number) {
 		const lines = originalRender.call(this, width);
@@ -55,7 +55,7 @@ export default async function (pi: ExtensionAPI) {
 	};
 	proto.setArgsComplete = function () {
 		validate(this);
-		// Pi 1.7.0 marks completion at assistant message_end, not the full-value delta.
+		// Pi 1.8.0 marks completion at assistant message_end, not the full-value delta.
 		// Observe the native transition only. Do not invoke render or invalidate.
 		note("args-complete", { id: this.toolCallId, args: this.args });
 		return originalComplete.call(this);

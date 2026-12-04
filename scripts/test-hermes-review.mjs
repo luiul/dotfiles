@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Installed Hermes review regression checks for Pi 1.4.0 and 1.5.x.
+/** Installed Hermes review regression checks for supported Pi releases, including 1.8.0.
  * Run: node scripts/test-hermes-review.mjs
  * Uses only a loopback OpenAI SSE fixture. No live credentials or memory stores.
  * Requires an installed supported Pi release and pi-hermes-memory with dependency seams.
@@ -12,7 +12,7 @@ import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { homedir, tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const script = fileURLToPath(import.meta.url);
@@ -27,7 +27,24 @@ const fallbackId = fallbackReference.slice(fallbackReference.indexOf('/') + 1);
 const managed = join(homedir(), '.pi/agent/install');
 const pinnedRuntime = process.env.HERMES_TEST_PI_PACKAGE ?? join(managed, 'releases',
   readFileSync(join(managed, 'current-version'), 'utf8').trim(), 'node_modules/@earendil-works/pi-coding-agent');
-const pinnedHermes = process.env.HERMES_TEST_PACKAGE ?? join(homedir(), '.pi/agent/npm/node_modules/pi-hermes-memory');
+function enabledLocalHermes(settings, agentDir, home = homedir()) {
+  const candidates = new Set();
+  for (const entry of settings.packages ?? []) {
+    const source = typeof entry === 'string' ? entry : entry.source;
+    if (typeof source !== 'string' || /^(npm:|git:|https?:)/.test(source)) continue;
+    if (typeof entry === 'object' && Array.isArray(entry.extensions) && entry.extensions.length === 0) continue;
+    const path = source.startsWith('~/') ? join(home, source.slice(2)) : resolve(agentDir, source);
+    const manifest = join(path, 'package.json');
+    if (existsSync(manifest) && JSON.parse(readFileSync(manifest, 'utf8')).name === 'pi-hermes-memory') candidates.add(path);
+  }
+  assert.equal(candidates.size, 1, 'Expected one enabled local Hermes package in settings; use HERMES_TEST_PACKAGE to select explicitly');
+  return [...candidates][0];
+}
+function testedHermes(override, agentDir) {
+  // Resolve before replacing HOME. The isolated child receives only this package path.
+  return override ?? enabledLocalHermes(JSON.parse(readFileSync(join(agentDir, 'settings.json'), 'utf8')), agentDir);
+}
+const pinnedHermes = testedHermes(process.env.HERMES_TEST_PACKAGE, join(homedir(), '.pi/agent'));
 const suiteBudgetMs = 90_000;
 const caseBudgetMs = 8_000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -73,9 +90,9 @@ async function supervise() {
   const runtime = pinnedRuntime;
   const hermes = pinnedHermes;
   for (const path of [candidatePath, join(runtime, 'dist/cli.js'), join(hermes, 'src/handlers/background-review.ts')]) {
-    assert(existsSync(path), `Missing dependency: ${path}. Install Pi 1.4.0 and pi-hermes-memory before running.`);
+    assert(existsSync(path), `Missing dependency: ${path}. Install a supported Pi release and Hermes with review seams before running.`);
   }
-  assert(['1.4.0', '1.5.0', '1.5.1', '1.6.0'].includes(JSON.parse(readFileSync(join(runtime, 'package.json'))).version), 'Unsupported Pi fixture API');
+  assert(['1.4.0', '1.5.0', '1.5.1', '1.6.0', '1.8.0'].includes(JSON.parse(readFileSync(join(runtime, 'package.json'))).version), 'Unsupported Pi fixture API');
   const before = readFileSync(candidatePath);
   const root = mkdtempSync(join(tmpdir(), 'hermes-review-test-'));
   assert.equal(statSync(root).mode & 0o777, 0o700, 'Temporary root must be private');
@@ -88,6 +105,13 @@ async function supervise() {
   process.once('SIGINT', terminate);
   process.once('SIGTERM', terminate);
   try {
+    const disabledNpm = { source: 'npm:pi-hermes-memory', extensions: [], skills: [], prompts: [], themes: [] };
+    assert.equal(enabledLocalHermes({ packages: [disabledNpm, hermes] }, root), hermes);
+    assert.equal(enabledLocalHermes({ packages: [{ source: './hermes', extensions: [] }, `~/${basename(hermes)}`] }, root, dirname(hermes)), hermes);
+    assert.equal(enabledLocalHermes({ packages: [{ source: `./${basename(hermes)}` }] }, dirname(hermes)), hermes);
+    assert.throws(() => enabledLocalHermes({ packages: [disabledNpm, { source: hermes, extensions: [] }] }, root), /Expected one enabled local Hermes/);
+    assert.equal(testedHermes(hermes, join(root, 'missing-settings')), hermes, 'Explicit override must not need live settings');
+    console.log(`PASS package selection: enabled local Hermes ${hermes}; disabled npm excluded and explicit override preserved`);
     child = spawn(process.execPath, [script, '--isolated'], {
       cwd: root, env: childEnv(home, runtime, hermes, root),
       detached: true, stdio: ['ignore', 'pipe', 'pipe'],

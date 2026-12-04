@@ -58,8 +58,8 @@ before(async () => {
   patch({ pkg, launcher, mode: 'restore' });
   fs.cpSync(path.join(repo, 'pi/.pi/agent/patches/provider-allowlist'), path.join(agentDir, 'patches/provider-allowlist'), { recursive: true });
   fs.mkdirSync(path.join(agentDir, 'install/releases'), { recursive: true });
-  fs.writeFileSync(path.join(agentDir, 'install/current-version'), '1.7.0\n');
-  fs.symlinkSync(root, path.join(agentDir, 'install/releases/1.7.0'));
+  fs.writeFileSync(path.join(agentDir, 'install/current-version'), approved.version + '\n');
+  fs.symlinkSync(root, path.join(agentDir, 'install/releases', approved.version));
   fs.mkdirSync(path.join(root, 'node_modules/.bin'), { recursive: true });
   fs.symlinkSync(path.join(pkg, 'dist/bundle/cli.js'), path.join(root, 'node_modules/.bin/pi'));
   const script = `import {ModelRuntime} from ${JSON.stringify(pathToFileURL(path.join(pkg, 'dist/core/model-runtime.js')).href)}; const r=await ModelRuntime.create({modelsPath:null,authPath:${JSON.stringify(path.join(root, 'empty-auth.json'))}}); console.log(JSON.stringify(r.getProviders().map(p=>p.id)));`;
@@ -87,16 +87,20 @@ test('patch is version-pinned, idempotent and reversible', () => {
   patch({ pkg, launcher, mode: 'check' });
   assert.deepEqual(Object.fromEntries(Object.keys(snapshot).map(name => [name, sha(fs.readFileSync(path.join(pkg, name)))])), snapshot);
   const metadata = read(path.join(pkg, 'package.json'));
-  json(path.join(pkg, 'package.json'), { name: '@earendil-works/pi-coding-agent', version: '1.7.1' });
-  assert.throws(() => patch({ pkg, launcher, mode: 'apply' }), /Unreviewed Pi version/);
-  fs.writeFileSync(path.join(pkg, 'package.json'), metadata);
+  try {
+    for (const version of ['1.8.1', '1.9.0']) {
+      json(path.join(pkg, 'package.json'), { name: '@earendil-works/pi-coding-agent', version });
+      assert.throws(() => patch({ pkg, launcher, mode: 'apply' }), /Unreviewed Pi version/);
+      assert.deepEqual(Object.fromEntries(Object.keys(snapshot).map(name => [name, sha(fs.readFileSync(path.join(pkg, name)))])), snapshot);
+    }
+  } finally { fs.writeFileSync(path.join(pkg, 'package.json'), metadata); }
   patch({ pkg, launcher, mode: 'restore' });
   for (const [name, hashes] of Object.entries(approved.files)) assert.equal(sha(fs.readFileSync(path.join(pkg, name))), hashes.original);
   patch({ pkg, launcher, mode: 'apply' });
 });
 
 test('maintenance shares the managed updater lock', () => {
-  const managed = path.join(root, 'managed-install/releases/1.7.0/node_modules/@earendil-works/pi-coding-agent');
+  const managed = path.join(root, 'managed-install/releases', approved.version, 'node_modules/@earendil-works/pi-coding-agent');
   fs.mkdirSync(managed, { recursive: true });
   fs.copyFileSync(path.join(pkg, 'package.json'), path.join(managed, 'package.json'));
   fs.symlinkSync(path.join(root, 'node_modules/proper-lockfile'), path.resolve(managed, '../../proper-lockfile'));

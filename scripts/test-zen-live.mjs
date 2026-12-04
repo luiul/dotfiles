@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Streaming TUI checks in private Rex, without model network, clipboard or app access.
- * Passive renderer probes are pinned to the verified managed Pi 1.7.0 package.
- * ZEN_LIVE_PI_CLI=/absolute/1.7.0/package/dist/cli.js selects an explicit matching runtime.
+ * Passive renderer probes are pinned to the verified managed Pi 1.8.0 package.
+ * ZEN_LIVE_PI_CLI=/absolute/1.8.0/package/dist/cli.js selects an explicit matching runtime.
  * ZEN_LIVE_EXTENSION=/absolute/baseline.ts ZEN_LIVE_MEASURE_ONLY=1 node scripts/test-zen-live.mjs
  */
 import assert from 'node:assert/strict';
@@ -17,7 +17,7 @@ import { RexTestDriver } from './rex-test-driver.mjs';
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const candidate = resolve(process.env.ZEN_LIVE_EXTENSION ?? join(repo, 'pi/.pi/agent/extensions/zen.ts'));
 const fixture = join(repo, 'scripts/fixtures/zen-live.ts');
-const pinnedVersion = '1.7.0', backend = 'rex';
+const pinnedVersion = '1.8.0', backend = 'rex';
 const managed = join(homedir(), '.pi/agent/install');
 const managedVersion = readFileSync(join(managed, 'current-version'), 'utf8').trim();
 assert.equal(managedVersion, pinnedVersion, 'Managed Pi changed; verify renderer instrumentation before updating the pin');
@@ -197,7 +197,7 @@ async function turn(h, scenario, { interact = false, abort = false } = {}) {
     assert(frames.some((e) => e.mono < progressing.mono && sameArgs(e, call.args)), 'Empty args frame sampled');
     assert(frames.some((e) => e.mono >= progressing.mono && e.mono < full.mono && sameArgs(e, progressing.args)), 'Progressive args frame sampled');
     assert(frames.some((e) => e.mono >= full.mono && e.mono < ended.mono && sameArgs(e, full.args) && !e.started), 'Full args frame sampled before execution');
-    // Pi 1.7.0 sets argsComplete at assistant message_end. Full argument values
+    // Pi 1.8.0 sets argsComplete at assistant message_end. Full argument values
     // must still paint before call-end; the native completion flag comes later.
     const complete = list.find((e) => e.type === 'args-complete' && e.id === call.id);
     assert(complete && complete.mono >= ended.mono, 'Native argsComplete must follow call-end');

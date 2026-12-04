@@ -20,7 +20,7 @@ const mode = arg('--mode') || 'rpc';
 const smoke = process.argv.includes('--smoke');
 assert(['rpc', 'tui'].includes(mode));
 const version = readFileSync(join(homedir(), '.pi/agent/install/current-version'), 'utf8').trim();
-assert.equal(version, '1.7.0', 'Reverify the fixture before testing another Pi release');
+assert.equal(version, '1.8.0', 'Reverify the fixture before testing another Pi release');
 const cli = join(homedir(), '.pi/agent/install/releases', version, 'node_modules/@earendil-works/pi-coding-agent/dist/cli.js');
 const contextMode = join(homedir(), '.pi/agent/npm/node_modules/context-mode');
 const root = mkdtempSync(join(tmpdir(), 'pi-setup-bench-'));

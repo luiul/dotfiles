@@ -1,5 +1,5 @@
-// Reviewed against Pi 1.7.0. Patch both the SDK modules and the shipped CLI/RPC chunks.
-export const VERSION = '1.7.0';
+// Reviewed against Pi 1.8.0. Patch both the SDK modules and the shipped CLI/RPC chunks.
+export const VERSION = '1.8.0';
 export const PROVIDERS = ['ai-model-router', 'google-vertex'];
 const allowed = 'new Set(["ai-model-router", "google-vertex"])';
 const check = id => `if (!${allowed}.has(${id})) throw new Error("Provider is not supported by this setup: " + ${id});`;
@@ -25,14 +25,14 @@ export const replacements = {
   'dist/core/sdk.js': [
     ['export async function createAgentSession(options = {}) {\n', `export async function createAgentSession(options = {}) {\n    if (options.model) { ${check('options.model.provider')} }\n`],
   ],
-  'dist/bundle/chunks/chunk-4RDFYA35.js': [
+  'dist/bundle/chunks/chunk-6FED4JSS.js': [
     ['providers=builtinProviders().map(', 'providers=builtinProviders().filter(provider=>new Set(["ai-model-router","google-vertex"]).has(provider.id)).map('],
     ['recomposeProvider(providerId){let provider=', 'recomposeProvider(providerId){if(!new Set(["ai-model-router","google-vertex"]).has(providerId)){this.models.deleteProvider(providerId);return}let provider='],
     ['registerNativeProvider(provider){', `registerNativeProvider(provider){${compactSkip('provider.id')}`],
     ['registerProvider(providerId,config){', `registerProvider(providerId,config){${compactSkip('providerId')}`],
     ['registerVirtualModel(definition){', `registerVirtualModel(definition){${compactSkip('definition.provider')}`],
   ],
-  'dist/bundle/chunks/chunk-Q6QBNASS.js': [
+  'dist/bundle/chunks/chunk-F5RK6SS3.js': [
     ['this._scopedModels=config.scopedModels??[]', 'this._scopedModels=(config.scopedModels??[]).filter(({model})=>new Set(["ai-model-router","google-vertex"]).has(model.provider))'],
     ['this._scopedModels=scopedModels}', 'this._scopedModels=scopedModels.filter(({model})=>new Set(["ai-model-router","google-vertex"]).has(model.provider))}'],
     ['this.scopedModels=scopedModels,', 'this.scopedModels=scopedModels.filter(({model})=>new Set(["ai-model-router","google-vertex"]).has(model.provider)),'],

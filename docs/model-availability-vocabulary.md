@@ -21,7 +21,7 @@ The managed Pi runtime permits only `ai-model-router` and native `google-vertex`
 
 Direct provider overrides, region maps, and shell helpers remain retired. Router routes keep their upstream metadata, regardless of the router's backing service. Historical sessions and spend records remain unchanged. An old saved provider selection falls back through Pi's normal model restoration, without deleting history. Shared AWS access and credentials are not changed.
 
-The managed launcher checks the six patched runtime files before starting Pi. An unknown version or changed file blocks startup before model discovery. This also detects a package reinstall that replaced the patch. After an update, review compatibility and run `pi-providers-patch`. A new Pi version needs new source review, hashes and tests; do not bypass the check to start it. Restart existing Pi sessions after deployment. `/reload` cannot replace core modules already loaded in memory.
+The reviewed patch targets Pi 1.8.0 and its six source and bundled runtime files. The patched managed launcher checks those files before starting Pi. An unknown version or changed file blocks startup before model discovery. This detects a package reinstall only while the launcher guard remains installed. A core update can replace both the runtime and launcher, so a successful startup does not prove the policy is active. After an update, review compatibility, run `pi-providers-patch`, and verify with `node ~/dotfiles/scripts/patch-pi-providers.mjs --check`. A new Pi version needs new source review, hashes and tests; do not bypass a remaining guard to start it. Restart existing Pi sessions after deployment. `/reload` cannot replace core modules already loaded in memory.
 
 Maintenance commands from this repo:
 
@@ -41,7 +41,7 @@ Keep Pi stopped during patch maintenance and do not overlap it with the managed 
 
 The check covers the managed CLI, RPC entry point and SDK modules in the reviewed Pi installation. It is a setup policy, not a security sandbox. Other installations, low-level direct API clients, malicious trusted extensions and modified launcher paths are outside that boundary. The upstream package still ships other providers and reference docs; the patch does not erase third-party source or historical records. Tests do not change real auth or settings files.
 
-Run `node scripts/test-retired-bedrock.mjs` after updating projections or model roles. It rejects retired config and helpers while checking that router and Vertex remain configured. The runtime suite separately checks exclusion before fetching and selection. Track the implementation and verification at https://github.com/luiul/dotfiles/issues/115.
+Run `node scripts/test-retired-bedrock.mjs` after updating projections or model roles. It rejects retired config and helpers while checking that router and Vertex remain configured. The runtime suite separately checks exclusion before fetching and selection. Track the original implementation at https://github.com/luiul/dotfiles/issues/115 and Pi 1.8.0 compatibility at https://github.com/luiul/dotfiles/issues/119.
 
 ## History
 

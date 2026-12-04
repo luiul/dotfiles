@@ -55,7 +55,7 @@ The live test starts a separate real Pi TUI with a stripped environment and priv
 
 `pi/.pi/agent/hermes-memory-config.json` uses direct completion through `ai-model-router/zai-org/GLM-5.3-Flash`, with `ai-model-router/gpt-6-luna` as its model fallback. Thinking stays off. This replaces the invalid review model with cheaper models tested on preference, correction, project-lesson, no-op, and longer-context reviews. Hermes tries the model fallback before its subprocess fallback on direct transport errors. Retention, integrity-check settings, and the trusted auth extension remain unchanged.
 
-Verify model calls through their completed assistant response and memory writes. A zero CLI exit code alone does not prove provider success. Test fixtures use private memory stores and a loopback provider, never the live database.
+Verify model calls through their completed assistant response and memory writes. A zero CLI exit code alone does not prove provider success. Test fixtures use private memory stores and a loopback provider, never the live database. The review harness selects the enabled local Hermes package from live settings, rather than inactive npm Hermes. Use `HERMES_TEST_PACKAGE=/absolute/package/path` for an explicit package override. Pi 1.8.0 is verified by this harness; unreviewed runtime versions remain blocked.
 
 ```sh
 node scripts/test-hermes-review.mjs
@@ -177,7 +177,7 @@ Verification from the repository root:
 ```sh
 bun scripts/test-zen-extension.ts
 bun scripts/test-zen-components.ts
-node scripts/test-zen-live.mjs     # local streaming provider, real Pi in tmux
+node scripts/test-zen-live.mjs     # local streaming provider, real Pi in private Rex
 scripts/test-zen-extension.sh      # seeded transcript checks, no model calls
 ZEN_BENCH_BASELINE=/path/to/baseline.ts node scripts/bench-zen-renderers.ts 150 7
 scripts/bench-zen-startup.sh startup bare zen1

@@ -1,5 +1,5 @@
 {
-  "version": "1.7.0",
+  "version": "1.8.0",
   "providers": ["ai-model-router", "google-vertex"],
   "files": {
     "dist/core/model-runtime.js": {
@@ -7,8 +7,8 @@
       "patched": "90b11151cdc95611814f0a6c186068faffdef1d3abc46a553654d80e2025192d"
     },
     "dist/core/agent-session.js": {
-      "original": "3b3fd8453952e6c892d80f1e04f38462736c4758681a38ca1a865bf73ccb844f",
-      "patched": "4a59146fde0b0e867faa71c72e85bbdedf6dfd657b56cb5ec7ffd15c5f165867"
+      "original": "6ded6b225eaf0d9e4c33b8df2e7828f62cee45e13f6dee2ea370ef77fee64584",
+      "patched": "addfdba95acd968de68725ab98219d55923a7589a27555acb7dd1cf5e0f2bb0b"
     },
     "dist/modes/interactive/components/model-selector.js": {
       "original": "540e1aa66416ad2677977f061c4dc96fe6a42f0cdc364d559c0695080abaae56",
@@ -18,13 +18,13 @@
       "original": "3a7c93000e0f84b4e6c8460dfdc3aab0f823bd6490cc1cf36183e5677feffb18",
       "patched": "aaa64c3589fa91e9b076fc668012742da23d01da2a56e3b21cd8d3fd52a5abc8"
     },
-    "dist/bundle/chunks/chunk-4RDFYA35.js": {
-      "original": "4432b3617078045a5f5174640c85d2d9963690ba3d7f5393ed1723e5574fc374",
-      "patched": "9423361184c87be3c942e53bdca8d532320450b8fa321ec07f34df31011e5b5e"
+    "dist/bundle/chunks/chunk-6FED4JSS.js": {
+      "original": "d3af659f79e669887589c1d974f89fbb1f754795f1dfd45c7b6f21298d6b05c4",
+      "patched": "9ec8808fe390f48d1de3bb1c4ef99c6f73cdb923fe2651e7fdb80bc542f21633"
     },
-    "dist/bundle/chunks/chunk-Q6QBNASS.js": {
-      "original": "d4a719850db037494812e37ee19f73e61fd141a67d7e7e5149a4bf137a24a00e",
-      "patched": "ba03d24b24189a987d47af7a5b1573f2ed858f5c89d232ae73cfcf697ccd561b"
+    "dist/bundle/chunks/chunk-F5RK6SS3.js": {
+      "original": "4120cb71e00fc51c29cadc41933984f8db9b524c87e21954d5d27c9d01f494b0",
+      "patched": "99b4b6ee599af39b187bceaabf74271fff4bbf099bc549262aeb40f9234da96d"
     }
   },
   "launcher": {

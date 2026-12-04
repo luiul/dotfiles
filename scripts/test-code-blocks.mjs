@@ -9,12 +9,20 @@ const pass = text => { checks++; console.log('PASS ' + text); };
 const plain = lines => lines.map(strip).map(line => line.trimEnd()).join('\n');
 const before = tui.Markdown.prototype.render;
 const beforeToken = tui.Markdown.prototype.renderToken;
-for (const version of ['future', '1.7.1', '1.8.0']) {
+for (const version of ['future', '1.7.1', '1.8.1', '1.9.0']) {
   assert(candidate.installCodeFrames(version).reason);
   assert.equal(tui.Markdown.prototype.render, before);
   assert.equal(tui.Markdown.prototype.renderToken, beforeToken);
 }
 pass('Unsupported Pi versions leave native Markdown untouched');
+for (const version of ['1.5.1', '1.6.0', '1.7.0', '1.8.0']) {
+  const supported = candidate.installCodeFrames(version);
+  try { assert(supported.patch, `Pi ${version} must enable code frames`); }
+  finally { supported.dispose(); }
+  assert.equal(tui.Markdown.prototype.render, before);
+  assert.equal(tui.Markdown.prototype.renderToken, beforeToken);
+}
+pass('Verified Pi versions enable code frames and restore native hooks on disposal');
 const installed = candidate.installCodeFrames();
 assert(installed.patch);
 try {
@@ -93,7 +101,7 @@ try {
       if (width >= 6) assert(plain(rows).includes('╭─'), 'Expected frame after currency or native indented code');
     }
   }
-  pass('Pi 1.7 currency text, unnamed fences and indented code keep frame scope');
+  pass('Currency text, unnamed fences and indented code keep frame scope');
   const snapshot = component.render(96);
   themeModule.setTheme('light'); component.invalidate();
   const light = component.render(96);

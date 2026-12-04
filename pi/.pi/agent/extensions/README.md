@@ -191,7 +191,7 @@ The E2E asserts: compact start (success one line with suffix, failure one line w
 
 This is a small adaptation of [pi-markdown-blocks](https://github.com/FasalZein/pi-markdown-blocks/tree/2403950d2916c67559f108f3cc11770123d4bb59), with its MIT notice in `code-blocks/LICENSE`. The extra parser dependency, custom shell highlighter, environment settings, automatic block scans, and picker shortcut are removed. No workers, timers, network requests, or runtime dependencies are added.
 
-- Pi has no public code-token frame hook. The private boundary is isolated and enabled only for verified Pi 1.5.1, 1.6.0, and 1.7.0. Other versions warn and retain native rendering.
+- Pi has no public code-token frame hook. The private boundary is isolated and enabled only for verified Pi 1.5.1, 1.6.0, 1.7.0, and 1.8.0. Other versions warn and retain native rendering.
 - The public assistant-only Markdown transformer sets render scope without parsing or changing text. Native Mermaid runs first, so rendered diagrams never enter the code-frame hook.
 - Very narrow and indented blocks keep native rendering. Source control sequences are stripped from framed display before trusted syntax colors are added.
 - `/copyblock [number]` copies original fenced source from the latest reply, without visual wrapping or frame characters. Block parsing happens only when requested. Terminal text selection still copies display rows, so use this command for long executable lines.
@@ -206,9 +206,9 @@ node scripts/test-code-blocks-live.mjs
 node scripts/bench-code-blocks.mjs
 ```
 
-The live harness uses isolated settings, a local streaming provider, registered bounded tmux sessions, and a fake clipboard. It checks resize, themes, reload, original session text, copying, regular mode, and fullscreen mode. Benchmarks alternate native and framed rendering, including first paint, cached repaint, resize, streaming prose, and changing code. The live comparison also measures startup, RSS, idle CPU, and terminal writes. Optional report paths are `CODEBLOCK_BENCH_REPORT` and `CODEBLOCK_LIVE_REPORT`. Set `CODEBLOCK_BENCH_BASELINE` or `CODEBLOCK_LIVE_BASELINE` to a saved extension file for direct comparisons against an earlier version. `CODEBLOCK_LIVE_TRIALS` controls the live sample count. Acceptance criteria and recorded results: https://github.com/luiul/dotfiles/issues/102.
+The live harness uses isolated settings, a local streaming provider, a bounded private Rex server, and a fake clipboard. It checks resize, themes, reload, original session text, copying, regular mode, and fullscreen mode. Benchmarks alternate native and framed rendering, including first paint, cached repaint, resize, streaming prose, and changing code. The live comparison also measures startup, RSS, idle CPU, and terminal writes. Optional report paths are `CODEBLOCK_BENCH_REPORT` and `CODEBLOCK_LIVE_REPORT`. Set `CODEBLOCK_BENCH_BASELINE` or `CODEBLOCK_LIVE_BASELINE` to a saved extension file for direct comparisons against an earlier version. `CODEBLOCK_LIVE_TRIALS` controls the live sample count. Acceptance criteria and recorded results: https://github.com/luiul/dotfiles/issues/102.
 
-Captured tmux images are not a deployment check. Load the source with `-e` in an isolated review host before updating the live Stow deployment checkout.
+Private Rex captures are not a deployment check. Load the source with `-e` in an isolated review host before updating the live Stow deployment checkout.
 
 ## Reported closing safety
 

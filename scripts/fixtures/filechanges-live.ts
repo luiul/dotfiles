@@ -28,7 +28,7 @@ export default async function (pi: ExtensionAPI) {
 		await extension.default(api);
 	}
 	let serial = 0;
-	pi.registerProvider("fc-live", {
+	pi.registerProvider("ai-model-router", {
 		api: "fc-live-stream", baseUrl: "http://local.invalid", apiKey: "local-fixture",
 		models: [{ id: "fixture", name: "FC Live Fixture", reasoning: false, input: ["text"],
 			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, contextWindow: 128000, maxTokens: 1024 }],
@@ -50,9 +50,17 @@ export default async function (pi: ExtensionAPI) {
 					};
 					if (options?.signal?.aborted) throw new Error("Fixture aborted");
 					await emit({ type: "start", partial: message });
+					const path = name => join(process.cwd(), name);
 					const files = last?.role === "user" && text === "FC_CREATE" ? ["alpha.txt", "beta.txt"] :
 						last?.role === "user" && text === "FC_MUTATE" ? ["alpha.txt"] : [];
-					if (files.length) {
+					if (last?.role === "user" && text === "FC_REVERT") {
+						message.stopReason = "toolUse";
+						const call = { type: "toolCall", id: `fc-${process.pid}-${++serial}`, name: "bash",
+							arguments: { command: `rm ${JSON.stringify(path("alpha.txt"))} ${JSON.stringify(path("beta.txt"))}` } };
+						message.content.push(call);
+						await emit({ type: "toolcall_start", contentIndex: 0, partial: message });
+						await emit({ type: "toolcall_end", contentIndex: 0, toolCall: call, partial: message });
+					} else if (files.length) {
 						message.stopReason = "toolUse";
 						for (const name of files) {
 							const index = message.content.length;

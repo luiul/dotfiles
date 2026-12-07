@@ -1,11 +1,10 @@
 /** Persistent cumulative file changes, with full detail on demand. Uses only public Pi UI APIs. */
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
-import { Container, ScrollView, Text, matchesKey, sliceByColumn, stripTerminalSequences, truncateToWidth, visibleWidth, type KeyId } from "@earendil-works/pi-tui";
+import { Container, ScrollView, Text, matchesKey, stripTerminalSequences, truncateToWidth, visibleWidth, type KeyId } from "@earendil-works/pi-tui";
 import { getSharedFileChangesTracker, KIND_COLORS, REPO_STATE_COLORS } from "./filechanges-tracker.ts";
-import type { FileChange } from "./filechanges-tracker.ts";
+import type { FileChange, FileChangesRound } from "./filechanges-tracker.ts";
 export { __setTmpRootsForTest } from "./filechanges-tracker.ts";
 
-const PANEL_ROWS = 6;
 const plainTheme = { fg: (_color: string, text: string) => text, bold: (text: string) => text } as Theme;
 
 /** File names must never inject terminal control sequences or extra Panel rows. */
@@ -14,13 +13,6 @@ export function displayPath(path: string): string {
 		const escaped = JSON.stringify(c).slice(1, -1);
 		return escaped === c ? `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}` : escaped;
 	});
-}
-
-export function shortenPath(path: string, width: number): string {
-	if (width <= 0) return "";
-	if (visibleWidth(path) <= width) return path;
-	if (width === 1) return "…";
-	return "…" + sliceByColumn(path, visibleWidth(path) - width + 1, width - 1, true);
 }
 
 function counts(item: FileChange, theme: Theme): string {
@@ -41,47 +33,21 @@ function summary(items: readonly FileChange[], theme: Theme, width: number): str
 	return truncateToWidth(title + totals + activity, width);
 }
 
-interface PreparedRow {
-	path: string;
-	pathWidth: number;
-	minimumPath: number;
-	label: string;
-	delta: string;
-	deltaWidth: number;
-	state: string;
-	stateWidth: number;
-	conflicted: boolean;
-	activity: string;
-	activityWidth: number;
-}
-
-function prepareRow(item: FileChange, theme: Theme): PreparedRow {
-	const path = displayPath(item.path);
-	return {
-		path, pathWidth: visibleWidth(path), minimumPath: Math.min(visibleWidth(path), Math.max(12, visibleWidth(path.split("/").pop() ?? ""))),
-		label: theme.fg(KIND_COLORS[item.kind], item.kind.padEnd(9)),
-		delta: " " + counts(item, theme), deltaWidth: visibleWidth(item.binary ? " (binary)" : ` +${item.added}/-${item.removed}`),
-		state: item.repoState ? " " + theme.fg(REPO_STATE_COLORS[item.repoState], item.repoState) : "",
-		stateWidth: item.repoState ? item.repoState.length + 1 : 0, conflicted: item.repoState === "conflicted",
-		activity: item.touchedThisPrompt ? theme.fg("muted", "  this prompt") : "", activityWidth: item.touchedThisPrompt ? 13 : 0,
-	};
-}
-
-function renderRow(row: PreparedRow, width: number, theme: Theme): string {
-	let stateWidth = row.stateWidth, activityWidth = row.activityWidth;
-	const budget = () => width - 9 - row.deltaWidth - stateWidth - activityWidth;
-	if (budget() < row.minimumPath && !row.conflicted) stateWidth = 0;
-	if (budget() < row.minimumPath) activityWidth = 0;
-	const pathWidth = Math.max(0, budget());
-	const path = row.pathWidth <= pathWidth ? row.path : pathWidth <= 0 ? "" :
-		pathWidth === 1 ? "…" : "…" + sliceByColumn(row.path, row.pathWidth - pathWidth + 1, pathWidth - 1, true);
-	const line = row.label + theme.fg("text", path) + row.delta + (stateWidth ? row.state : "") + (activityWidth ? row.activity : "");
-	return width < 9 + row.deltaWidth + stateWidth + activityWidth ? truncateToWidth(line, width) : line;
-}
-
-/** Reserve metadata space before shortening the path, never wrap a Panel row. */
-export function formatPanelRow(item: FileChange, width: number, theme: Theme): string {
-	return renderRow(prepareRow(item, theme), width, theme);
+/** Historical groups contain paths only. Current kinds, counts and Repo state stay separate. */
+function detailLines(items: readonly FileChange[], rounds: readonly FileChangesRound[], theme: Theme): string[] {
+	const lines: string[] = [];
+	for (const round of rounds) {
+		lines.push(theme.bold(`Round ${round.number}: ${round.files.length} ${round.files.length === 1 ? "file" : "files"} touched`));
+		for (const file of round.files) lines.push("  " + theme.fg("text", displayPath(file.path)));
+	}
+	if (rounds.length) lines.push(theme.bold("Session set (cumulative)"));
+	for (const item of items) {
+		const state = item.repoState ? " " + theme.fg(REPO_STATE_COLORS[item.repoState], item.repoState) : "";
+		lines.push(theme.fg(KIND_COLORS[item.kind], item.kind.padEnd(9)) + theme.fg("text", displayPath(item.path)) +
+			" " + counts(item, theme) + state);
+	}
+	if (!items.length && rounds.length) lines.push(theme.fg("muted", "No remaining session changes."));
+	return lines;
 }
 
 /** One session-owned widget. Cached rows have no file reads, Git calls, or sorting. */
@@ -90,13 +56,13 @@ export class FileChangesPanel {
 	private cachedWidth = -1;
 	private cachedColors: unknown;
 	private cachedLines: string[] | undefined;
-	private preparedItems: readonly FileChange[] | undefined;
-	private preparedColors: unknown;
-	private rows: PreparedRow[] = [];
-	constructor(items: readonly FileChange[], private theme: Theme) { this.items = items; }
-	setItems(items: readonly FileChange[]): boolean {
-		if (items === this.items) return false;
+	constructor(items: readonly FileChange[], private theme: Theme,
+		private rounds: readonly FileChangesRound[] = [], private roundNumber = 0) { this.items = items; }
+	setItems(items: readonly FileChange[], rounds = this.rounds, roundNumber = this.roundNumber): boolean {
+		if (items === this.items && rounds === this.rounds && roundNumber === this.roundNumber) return false;
 		this.items = items;
+		this.rounds = rounds;
+		this.roundNumber = roundNumber;
 		this.cachedLines = undefined;
 		return true;
 	}
@@ -105,19 +71,19 @@ export class FileChangesPanel {
 	invalidate(): void {}
 	render(width: number): string[] {
 		if (this.cachedLines && this.cachedWidth === width && this.cachedColors === this.theme.colors) return this.cachedLines;
-		if (this.preparedItems !== this.items || this.preparedColors !== this.theme.colors) {
-			this.rows = this.items.slice(0, PANEL_ROWS).map((item) => prepareRow(item, this.theme));
-			this.preparedItems = this.items;
-			this.preparedColors = this.theme.colors;
-		}
-		const gutter = this.theme.fg("dim", "│ ");
 		const budget = Math.max(0, width - 2);
-		const lines = this.items.length ? [summary(this.items, this.theme, budget),
-			...this.rows.map((row) => renderRow(row, budget, this.theme))] : [];
-		if (this.items.length > PANEL_ROWS) lines.push(truncateToWidth(this.theme.fg("dim", `${this.items.length - PANEL_ROWS} more · /filechanges`), budget));
+		const latest = this.rounds[0];
+		const touched = latest?.number === this.roundNumber ? latest.files.length : 0;
+		const round = this.roundNumber ? ` · Round ${this.roundNumber}: ${touched} ${touched === 1 ? "file" : "files"}` : "";
+		const title = `Changes: ${this.items.length} ${this.items.length === 1 ? "file" : "files"}`;
+		const hint = " · /filechanges";
+		// Drop round metadata before the command hint on narrow terminals.
+		const text = title + (visibleWidth(title + round + hint) <= budget ? round : "") + hint;
+		const lines = this.items.length || this.rounds.length ? [this.theme.fg("dim", "│ ") +
+			truncateToWidth(this.theme.bold(text), budget)] : [];
 		this.cachedWidth = width;
 		this.cachedColors = this.theme.colors;
-		return this.cachedLines = width < 2 ? lines.map(() => width > 0 ? this.theme.fg("dim", "│") : "") : lines.map((line) => gutter + line);
+		return this.cachedLines = width < 2 ? lines.map(() => width > 0 ? this.theme.fg("dim", "│") : "") : lines;
 	}
 }
 
@@ -130,19 +96,14 @@ export class FileChangesList {
 	private cachedHeaderWidth = -1;
 	private cachedHeaderColors: unknown;
 	constructor(private items: readonly FileChange[], private theme: Theme, private tui: any,
-		private keybindings: any, private done: () => void) {
+		private keybindings: any, private done: () => void, private rounds: readonly FileChangesRound[] = []) {
 		this.scroll = new ScrollView(this.body, { follow: "none", scrollbar: "hidden", overscroll: "contain" });
 		this.rebuild();
 	}
 	private rebuild(): void {
 		const theme = this.theme;
 		this.body.clear();
-		for (const item of this.items) {
-			const state = item.repoState ? " " + theme.fg(REPO_STATE_COLORS[item.repoState], item.repoState) : "";
-			const activity = item.touchedThisPrompt ? theme.fg("muted", "  this prompt") : "";
-			this.body.addChild(new Text(theme.fg(KIND_COLORS[item.kind], item.kind.padEnd(9)) + theme.fg("text", displayPath(item.path)) +
-				" " + counts(item, theme) + state + activity, 0, 0));
-		}
+		for (const line of detailLines(this.items, this.rounds, theme)) this.body.addChild(new Text(line, 0, 0));
 		this.colors = theme.colors;
 	}
 	invalidate(): void { this.colors = undefined; this.cachedHeader = undefined; this.scroll.invalidate(); }
@@ -187,17 +148,19 @@ export default function (pi: ExtensionAPI) {
 		const ctx = tracker.getContext();
 		if (!active || ctx?.mode !== "tui" || !ctx.hasUI) return;
 		const items = tracker.getChanges();
-		if (listDepth > 0 || !items.length) {
+		const rounds = tracker.getRounds();
+		const roundNumber = tracker.getRoundNumber();
+		if (listDepth > 0 || (!items.length && !rounds.length)) {
 			if (visible) ctx.ui.setWidget("filechanges", undefined);
 			panel = undefined; requestRender = undefined; visible = false;
 		} else if (!visible) {
 			visible = true;
 			ctx.ui.setWidget("filechanges", (tui, theme) => {
-				panel = new FileChangesPanel(items, theme);
+				panel = new FileChangesPanel(items, theme, rounds, roundNumber);
 				requestRender = () => tui.requestRender();
 				return panel;
 			});
-		} else if (panel?.setItems(items)) requestRender?.();
+		} else if (panel?.setItems(items, rounds, roundNumber)) requestRender?.();
 	}
 	const unsubscribe = tracker.subscribe(refreshWidget);
 	pi.on("session_shutdown", (_event, ctx) => {
@@ -212,16 +175,17 @@ export default function (pi: ExtensionAPI) {
 		return false;
 	}
 	pi.registerCommand("filechanges", {
-		description: "Show all session file changes in a scrollable list",
+		description: "Show files by round and cumulative session changes",
 		handler: async (args, ctx) => {
 			if (!validArgs(args, ctx, "filechanges")) return;
 			await ctx.waitForIdle();
 			await tracker.refreshRepoStates(ctx);
 			refreshWidget();
 			const items = tracker.getChanges();
-			if (ctx.mode !== "tui" || !ctx.hasUI || !items.length) {
-				const text = items.length ? [summary(items, plainTheme, 10000), ...items.map((item) =>
-					`${item.kind} ${displayPath(item.path)} ${item.binary ? "(binary)" : `+${item.added}/-${item.removed}`}${item.repoState ? ` ${item.repoState}` : ""}`)].join("\n") : "filechanges: no files changed this session.";
+			const rounds = tracker.getRounds();
+			if (ctx.mode !== "tui" || !ctx.hasUI || (!items.length && !rounds.length)) {
+				const text = items.length || rounds.length ? [summary(items, plainTheme, 10000),
+					...detailLines(items, rounds, plainTheme)].join("\n") : "filechanges: no files changed this session.";
 				if (ctx.hasUI) ctx.ui.notify(text, "info");
 				else console.log(text);
 				return;
@@ -229,7 +193,7 @@ export default function (pi: ExtensionAPI) {
 			listDepth++;
 			refreshWidget();
 			try {
-				await ctx.ui.custom<void>((tui, theme, keybindings, done) => new FileChangesList(items, theme, tui, keybindings, done), {
+				await ctx.ui.custom<void>((tui, theme, keybindings, done) => new FileChangesList(items, theme, tui, keybindings, done, rounds), {
 					overlay: true,
 					overlayOptions: { anchor: "center", width: "100%", margin: { top: 2, bottom: 2 } },
 				});

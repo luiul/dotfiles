@@ -58,7 +58,19 @@ Source: `docs/filechanges-design.md`.
 
 ## Prompt activity
 
-Display metadata for files changed during the current or most recently completed user prompt. A new user prompt resets these markers without clearing or filtering the Session set. Counts remain cumulative. Prompt activity replaces the retired Round and Mode filters.
+Display metadata for files changed during the current or most recently completed user-initiated run. A new run resets these markers without clearing or filtering the Session set. Counts remain cumulative. Prompt activity is not Round history or a per-round diff.
+
+Source: `docs/filechanges-design.md`.
+
+## Round
+
+One user-initiated Pi run and its work. Internal tool turns, retries, steering, and queued continuations stay in that run. Each new idle user prompt starts another Round. Numbers count read-only runs too, but those runs have no history group.
+
+Source: `docs/filechanges-design.md`.
+
+## Round history
+
+File paths observed changing in each Round, newest Round first. A file appears once per Round and can appear in several Rounds. Later Revert does not erase earlier history. Kinds, counts, and Repo state stay in the separate current Session set. Clear forgets both histories and restarts numbering.
 
 Source: `docs/filechanges-design.md`.
 

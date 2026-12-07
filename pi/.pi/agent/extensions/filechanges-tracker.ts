@@ -11,6 +11,7 @@ import { promisify } from "node:util";
 const execFileAsync = promisify(execFile);
 const EXEC_OPTIONS = { timeout: 2000, killSignal: "SIGKILL" as const };
 const ENTRY_SESSION_SET = "filechanges:session-set";
+const ENTRY_ROUND = "filechanges:round";
 const BINARY_SNIFF_BYTES = 8000;
 const BASH_SNIFF_MAX_CANDIDATES = 40;
 const BASH_SNIFF_MAX_BYTES = 10 * 1024 * 1024;
@@ -51,6 +52,9 @@ export interface FileChange {
 	repoState?: RepoState;
 	touchedThisPrompt: boolean;
 }
+/** Path-only history. Counts and kinds belong to the current Session set, not a round. */
+export interface RoundFile { readonly path: string; readonly absPath: string; }
+export interface FileChangesRound { readonly number: number; readonly files: readonly RoundFile[]; }
 type TrackedChange = Omit<FileChange, "absolutePath" | "touchedThisPrompt">;
 type Original = { path: string; absPath: string; snapshot: FileSnapshot };
 /** Shared before-read, reserved synchronously before any tool hook yields. */
@@ -65,6 +69,9 @@ type PendingBash = {
 export interface FileChangesTracker {
 	/** Most recent content change first, with a deterministic path tie-breaker. Cached until observable state changes. */
 	getChanges(): readonly FileChange[];
+	/** Newest changed round first. Read-only rounds have no group. */
+	getRounds(): readonly FileChangesRound[];
+	getRoundNumber(): number;
 	getContext(): ExtensionContext | null;
 	subscribe(cb: () => void): () => void;
 	clear(): void;
@@ -271,6 +278,10 @@ export function getSharedFileChangesTracker(pi: ExtensionAPI, ctx?: ExtensionCon
 function createTracker(pi: ExtensionAPI): FileChangesTracker {
 	const sessionSet = new Map<string, TrackedChange>(); // absolute path identity
 	const promptPaths = new Set<string>(); // display paths, persisted as activity metadata
+	const rounds = new Map<number, Map<string, RoundFile>>();
+	const pendingRoundFiles = new Map<number, Map<string, RoundFile>>();
+	let roundNumber = 0;
+	let cachedRounds: readonly FileChangesRound[] | undefined;
 	const originals = new Map<string, Original>();
 	const observed = new Map<string, ContentSignature>();
 	const captures = new Map<string, Capture>();
@@ -331,10 +342,32 @@ function createTracker(pi: ExtensionAPI): FileChangesTracker {
 		}
 		return cachedChanges;
 	}
+	function getRounds(): readonly FileChangesRound[] {
+		return cachedRounds ??= Object.freeze([...rounds].sort(([a], [b]) => b - a).map(([number, files]) =>
+			Object.freeze({ number, files: Object.freeze([...files.values()]) })));
+	}
+	function markRound(path: string, absPath: string): void {
+		// Tools invoked outside a normal prompt still need a history group.
+		if (!roundNumber) roundNumber = 1;
+		let files = rounds.get(roundNumber);
+		if (!files) rounds.set(roundNumber, files = new Map());
+		if (files.has(absPath)) return;
+		const file = Object.freeze({ path, absPath });
+		files.set(absPath, file);
+		let pending = pendingRoundFiles.get(roundNumber);
+		if (!pending) pendingRoundFiles.set(roundNumber, pending = new Map());
+		pending.set(absPath, file);
+		cachedRounds = undefined;
+		changed();
+	}
 	function persistSessionSet(): void {
 		if (!alive) return;
+		// Append each newly observed round/path once, not the entire history in
+		// every cumulative snapshot. Custom entries stay outside model context.
+		for (const [number, files] of pendingRoundFiles) pi.appendEntry(ENTRY_ROUND, { number, files: [...files.values()] });
+		pendingRoundFiles.clear();
 		const items = [...sessionSet.values()].map(({ repoState: _state, ...rest }) => rest);
-		pi.appendEntry(ENTRY_SESSION_SET, { items, promptPaths: [...promptPaths] });
+		pi.appendEntry(ENTRY_SESSION_SET, { items, promptPaths: [...promptPaths], roundNumber });
 	}
 	function reserveCapture(absPath: string, candidate: boolean): Capture {
 		let capture = captures.get(absPath);
@@ -391,36 +424,39 @@ function createTracker(pi: ExtensionAPI): FileChangesTracker {
 		} finally { await rm(dir, { recursive: true, force: true }); }
 	}
 	/** Called inside the per-file queue. Last observed signatures avoid repeated diffs and timestamp churn. */
-	async function refreshChange(ctx: ExtensionContext, absPath: string, g: number, current?: FileSnapshot): Promise<void> {
+	async function refreshChange(ctx: ExtensionContext, absPath: string, g: number, current?: FileSnapshot): Promise<boolean> {
 		const original = originals.get(absPath);
-		if (!original || !valid(g)) return;
+		if (!original || !valid(g)) return false;
 		current ??= await readFileSnapshot(absPath);
-		if (!valid(g) || originals.get(absPath) !== original) return;
+		if (!valid(g) || originals.get(absPath) !== original) return false;
 		if (buffersEqual(original.snapshot.buf, current.buf)) {
 			const hadRow = sessionSet.delete(absPath);
 			const hadMarker = promptPaths.delete(original.path);
 			originals.delete(absPath);
 			observed.delete(absPath);
 			if (hadRow || hadMarker) changed();
-			return;
+			return hadRow;
 		}
 		const signature = contentSignature(current.buf);
-		if (signaturesEqual(observed.get(absPath), signature)) return;
+		if (signaturesEqual(observed.get(absPath), signature)) return false;
 		const binary = original.snapshot.binary || current.binary;
 		const stats = binary ? { added: 0, removed: 0 } : await computeDiffStats(ctx.cwd,
 			original.snapshot.buf?.toString("utf8") ?? null, current.buf?.toString("utf8") ?? null);
-		if (!valid(g) || originals.get(absPath) !== original) return;
+		if (!valid(g) || originals.get(absPath) !== original) return false;
 		observed.set(absPath, signature);
 		replaceChange({
 			path: original.path, absPath, kind: original.snapshot.buf === null ? "created" : current.buf === null ? "deleted" : "modified",
 			...stats, binary, updatedAt: Date.now(), repoState: sessionSet.get(absPath)?.repoState,
 		});
+		return true;
 	}
 	async function trackCaptured(ctx: ExtensionContext, pending: PendingSnapshot, g: number, candidate: boolean): Promise<void> {
 		const before = await pending.capture.snapshot;
 		await queueFile(pending.absPath, g, async () => {
 			const current = candidate ? await readCandidateSnapshot(pending.absPath) : await readFileSnapshot(pending.absPath);
 			if (!valid(g) || buffersEqual(before.buf, current.buf)) return;
+			// Record the actual mutation before a revert removes its cumulative row.
+			markRound(pending.path, pending.absPath);
 			if (!originals.has(pending.absPath)) originals.set(pending.absPath, { path: pending.path, absPath: pending.absPath, snapshot: before });
 			await refreshChange(ctx, pending.absPath, g, current);
 			if (valid(g) && sessionSet.has(pending.absPath)) markPrompt(sessionSet.get(pending.absPath)!.path);
@@ -508,7 +544,8 @@ function createTracker(pi: ExtensionAPI): FileChangesTracker {
 
 	function resetState(): void {
 		generation++;
-		sessionSet.clear(); promptPaths.clear(); originals.clear(); observed.clear(); captures.clear();
+		sessionSet.clear(); promptPaths.clear(); rounds.clear(); pendingRoundFiles.clear(); roundNumber = 0; cachedRounds = undefined;
+		originals.clear(); observed.clear(); captures.clear();
 		pendingByToolCallId.clear(); pendingBashSnapshots.clear(); fileQueues.clear(); repoRoots.clear();
 		repoRefresh = null; realCwdCache = null; ignoreCache = null; dirtySinceSettle = false;
 		changed(false);
@@ -519,9 +556,33 @@ function createTracker(pi: ExtensionAPI): FileChangesTracker {
 		resetState();
 		const g = generation;
 		let data: any = null;
-		for (const entry of ctx.sessionManager.getBranch()) {
-			if (entry.type === "custom" && entry.customType === ENTRY_SESSION_SET) data = entry.data;
+		function restoreRound(round: any): void {
+			if (!Number.isSafeInteger(round?.number) || round.number <= 0 || !Array.isArray(round.files)) return;
+			let files = rounds.get(round.number);
+			if (!files) rounds.set(round.number, files = new Map());
+			for (const file of round.files) {
+				if (typeof file?.path !== "string" || typeof file?.absPath !== "string" || isTmpPath(file.absPath)) continue;
+				const absPath = canonicalPath(file.absPath);
+				files.set(absPath, Object.freeze({ path: file.path, absPath }));
+			}
+			if (!files.size) rounds.delete(round.number);
+			roundNumber = Math.max(roundNumber, round.number);
 		}
+		for (const entry of ctx.sessionManager.getBranch()) {
+			if (entry.type !== "custom") continue;
+			if (entry.customType === ENTRY_ROUND) restoreRound(entry.data);
+			if (entry.customType !== ENTRY_SESSION_SET) continue;
+			data = entry.data;
+			const savedNumber = Number.isSafeInteger(data?.roundNumber) && data.roundNumber >= 0 ? data.roundNumber : 0;
+			// Clear and legacy snapshots reset history. Earlier full-history
+			// snapshots still load; new ones carry only cumulative state.
+			if (!savedNumber || Array.isArray(data?.rounds)) rounds.clear();
+			roundNumber = savedNumber;
+			for (const round of Array.isArray(data?.rounds) ? data.rounds : []) {
+				if (round?.number <= savedNumber) restoreRound(round);
+			}
+		}
+		cachedRounds = undefined;
 		for (const item of Array.isArray(data?.items) ? data.items : []) {
 			const change = sanitizeRestored(item);
 			if (change) sessionSet.set(change.absPath, change);
@@ -621,8 +682,11 @@ function createTracker(pi: ExtensionAPI): FileChangesTracker {
 							if (!valid(g)) return;
 							originals.set(absPath, { path: relPath, absPath, snapshot });
 						}
-						await refreshChange(ctx, absPath, g);
-						if (valid(g) && sessionSet.has(absPath)) markPrompt(sessionSet.get(absPath)!.path);
+						const contentChanged = await refreshChange(ctx, absPath, g);
+						if (!valid(g)) return;
+						const current = sessionSet.get(absPath);
+						if (contentChanged) markRound(relPath, absPath);
+						if (current) markPrompt(current.path);
 					});
 				}
 			}
@@ -663,12 +727,17 @@ function createTracker(pi: ExtensionAPI): FileChangesTracker {
 	});
 	pi.on("before_agent_start", (event, ctx) => {
 		if (!bindToSession(ctx) || (event.messageType !== undefined && event.messageType !== "user")) return;
-		if (!promptPaths.size) return;
+		// One user-initiated run is a round. Steering and queued continuations do
+		// not fire this boundary; retries and custom starts keep the same round.
+		roundNumber++;
+		const needsSnapshot = promptPaths.size > 0 || dirtySinceSettle;
 		promptPaths.clear();
 		// Activity metadata changes the projection, not file content. Preserve any earlier content dirty flag.
 		changed(false);
-		// Persist immediately, even if this prompt fails or never produces a tool call. No Git work here.
-		persistSessionSet();
+		// Persist marker resets immediately, even if this prompt fails. Otherwise
+		// only the constant-size round boundary is new. Neither path scans Git.
+		if (needsSnapshot) persistSessionSet();
+		else pi.appendEntry(ENTRY_ROUND, { number: roundNumber, files: [] });
 		notifySubscribers();
 	});
 	pi.on("session_start", async (_event, ctx) => { if (bindToSession(ctx)) await restoreSessionSet(ctx); });
@@ -686,6 +755,8 @@ function createTracker(pi: ExtensionAPI): FileChangesTracker {
 
 	const api: FileChangesTracker = {
 		getChanges,
+		getRounds,
+		getRoundNumber: () => roundNumber,
 		getContext: () => lastEventCtx,
 		subscribe(cb) { if (alive) subscribers.add(cb); return () => { subscribers.delete(cb); }; },
 		clear() {

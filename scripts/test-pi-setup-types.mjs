@@ -8,7 +8,7 @@ import { modules, runtimeModule, version } from './test-status-bar-runtime.mjs';
 const require = createRequire(import.meta.url);
 const ts = require(process.env.SB_TYPESCRIPT ?? '/Applications/Visual Studio Code.app/Contents/Resources/app/extensions/node_modules/typescript/lib/typescript.js');
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const files = ['resource-budget.ts', 'session-title.ts', 'status-bar.ts', 'zen.ts', 'code-blocks/index.ts'];
+const files = ['resource-budget.ts', 'session-title.ts', 'status-bar.ts', 'zen.ts', 'code-blocks/index.ts', 'filechanges.ts', 'filechanges-tracker.ts'];
 const options = { noEmit: true, strict: true, skipLibCheck: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, allowImportingTsExtensions: true, resolveJsonModule: true, esModuleInterop: true, types: ['node'], typeRoots: [join(modules, '@types')], paths: Object.fromEntries(['pi-coding-agent', 'pi-tui', 'pi-agent-core', 'pi-ai'].map(name => [`@earendil-works/${name}`, [runtimeModule(name, 'dist/index.d.ts')]])) };
 const program = ts.createProgram(files.map(file => join(repo, 'pi/.pi/agent/extensions', file)), options);
 const diagnostics = ts.getPreEmitDiagnostics(program);

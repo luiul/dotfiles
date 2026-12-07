@@ -1,6 +1,6 @@
 // Exercise the real Panel and List without Git, disk snapshots, or a model.
-import { FileChangesPanel, FileChangesList, displayPath, shortenPath, formatPanelRow } from "../pi/.pi/agent/extensions/filechanges.ts"
-import type { FileChange } from "../pi/.pi/agent/extensions/filechanges-tracker.ts"
+import { FileChangesPanel, FileChangesList, displayPath } from "../pi/.pi/agent/extensions/filechanges.ts"
+import type { FileChange, FileChangesRound } from "../pi/.pi/agent/extensions/filechanges-tracker.ts"
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui"
 import type { Theme } from "@earendil-works/pi-coding-agent"
 
@@ -47,7 +47,7 @@ for (const width of widths) {
   try { lines = panel.render(width); check(`Panel render does not throw at width ${width}`, true) }
   catch { check(`Panel render does not throw at width ${width}`, false); continue }
   check(`Panel fits width ${width} with Unicode and control paths`, fits(lines, width))
-  check(`Panel stays within eight rows at width ${width}`, lines.length <= 8)
+  check(`Panel stays within one row at width ${width}`, lines.length === 1)
   check(`Panel has no injectable terminal controls at width ${width}`, lines.every((line) => !/[\x00-\x1f\x7f-\x9f]/.test(stripTerminalSequences(line))))
   check(`Panel caches line-array identity at width ${width}`, panel.render(width) === lines)
 
@@ -60,25 +60,33 @@ for (const width of widths) {
 check("displayPath removes CSI and OSC injection", !displayPath(hostile).includes("\x1b") && !displayPath(hostile).includes("injected title"))
 check("displayPath escapes controls on one line", displayPath(hostile).includes("\\n") && displayPath(hostile).includes("\\r") && displayPath(hostile).includes("\\t") && !/[\x00-\x1f\x7f-\x9f]/.test(displayPath(hostile)))
 check("displayPath preserves Unicode and combining characters", displayPath(paths[1]) === paths[1])
-check("shortenPath handles zero and one column", shortenPath(paths[0], 0) === "" && shortenPath(paths[0], 1) === "…")
-check("shortenPath keeps the complete basename when it fits", shortenPath(paths[3], 40).startsWith("…") && shortenPath(paths[3], 40).endsWith("recognizable-basename-tail.ts"))
-check("shortenPath retains the basename tail in tiny budgets", shortenPath(paths[3], 10) === "…" + paths[3].slice(-9) && visibleWidth(shortenPath(paths[3], 10)) <= 10)
-const tailRow = formatPanelRow(item(paths[3]), 60, plainTheme)
-check("Panel reserves counts and keeps basename tail", tailRow.includes("recognizable-basename-tail.ts") && tailRow.includes("+3/-2") && tailRow.includes("…"))
-check("conflicted metadata survives before normal activity", formatPanelRow(item("file.ts", { repoState: "conflicted" }), 40, plainTheme).includes("conflicted"))
-
 const six = Array.from({ length: 6 }, (_, i) => item(`file-${i}.ts`))
 const full = new FileChangesPanel(six, plainTheme).render(120)
-check("six files fit without an overflow hint", full.length === 7 && full.slice(1).every((line, i) => line.includes(`file-${i}.ts`)))
+check("six files use one summary row without filenames", full.length === 1 && full[0].includes("6 files") && !full[0].includes("file-0.ts"))
 const eight = Array.from({ length: 8 }, (_, i) => item(`file-${i}.ts`))
 const cap = new FileChangesPanel(eight, plainTheme).render(120)
-check("Panel caps at six file rows and eight total lines", cap.length === 8 && cap.slice(1, 7).every((line, i) => line.includes(`file-${i}.ts`)))
-check("Panel overflow shows the remaining count and List command", cap[7].includes("2 more") && cap[7].includes("/filechanges"))
+check("larger Session sets still use one row", cap.length === 1 && cap[0].includes("8 files"))
+check("Panel includes the List command", cap[0].includes("/filechanges"))
 check("empty Panel has no rows", new FileChangesPanel([], plainTheme).render(80).length === 0)
+const rounds: readonly FileChangesRound[] = [{ number: 3, files: [{ path: "reverted.txt", absPath: "/fixture/reverted.txt" }] },
+  { number: 1, files: [{ path: "reverted.txt", absPath: "/fixture/reverted.txt" }, { path: hostile, absPath: "/fixture/hostile" }] }]
+const historyPanel = new FileChangesPanel([], plainTheme, rounds, 3)
+check("history-only Panel stays accessible after all reverts", historyPanel.render(120)[0].includes("Changes: 0 files · Round 3: 1 file · /filechanges"))
+check("narrow Panel drops round detail before the command hint", historyPanel.render(40)[0].includes("/filechanges") && !historyPanel.render(40)[0].includes("Round"))
+check("round-only changes invalidate Panel cache", historyPanel.setItems([], rounds, 4) && historyPanel.render(120)[0].includes("Round 4: 0 files"))
 const mixed = [item("binary.dat", { binary: true, added: 100, removed: 100 }), item("text.txt", { added: 2, removed: 1, touchedThisPrompt: false })]
-const totals = new FileChangesPanel(mixed, plainTheme).render(120)
-check("summary counts files and excludes binary diff totals", totals[0].includes("2 files") && totals[0].includes("+2/-1") && totals[0].includes("1 this prompt"))
-check("binary row uses binary metadata, not numeric deltas", totals[1].includes("(binary)") && !totals[1].includes("+100"))
+const totals = list(mixed).component.render(120)
+check("List summary counts files and excludes binary diff totals", totals[0].includes("2 files") && totals[0].includes("+2/-1"))
+check("binary List row uses binary metadata, not numeric deltas", totals[1].includes("(binary)") && !totals[1].includes("+100"))
+const groupedHost = host(208)
+const grouped = new FileChangesList([item("text.txt")], plainTheme, groupedHost.tui, groupedHost.keybindings, groupedHost.done, rounds).render(120)
+const sessionStart = grouped.findIndex((line) => line.includes("Session set (cumulative)"))
+check("List groups newest round first and repeats paths across rounds", grouped[1].includes("Round 3") && grouped[3].includes("Round 1") && grouped.filter((line) => line.includes("reverted.txt")).length === 2)
+check("historical groups never show current counts or kinds", grouped.slice(1, sessionStart).every((line) => !/[+-]\d|modified|created|deleted/.test(line)))
+check("current cumulative rows remain a separate section", grouped.slice(sessionStart + 1).some((line) => line.includes("modified text.txt +3/-2")))
+check("historical paths cannot inject terminal controls", grouped.every((line) => !/[\x00-\x1f\x7f-\x9f]/.test(stripTerminalSequences(line))))
+const emptyHistory = new FileChangesList([], plainTheme, groupedHost.tui, groupedHost.keybindings, groupedHost.done, rounds).render(120)
+check("history-only List explains the empty Session set", emptyHistory.some((line) => line.includes("No remaining session changes")))
 
 // Pi keeps a stable theme Proxy while replacing its concrete colors object.
 let palette = { name: "first", ansi: "\x1b[31m" }

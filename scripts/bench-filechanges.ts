@@ -54,7 +54,7 @@ type Row = {
 const assumptions = [
 	"Harness only: no model, full Pi host, terminal writes, session discovery, or other extensions. Real Pi startup must be measured separately.",
 	"Installed Pi dark theme and Text/Container. Baseline string widgets use Text(line,1,0), capped at 10 logical lines, as in installed InteractiveMode. These Text children can wrap to more physical lines.",
-	"The renderers have different row budgets: baseline shows up to 8 file rows plus header/overflow; candidate shows up to 6 plus header/overflow. layout_fixtures records physical rows for 20 long paths at each width, separately from timing workloads.",
+	"Layout fixtures record actual physical rows for long paths. The saved baseline uses up to six file rows plus header/overflow; the candidate has one summary row and no file rows.",
 	"Renderer factory uses an aliased fixture tracker. Cached/invalidate/resize omit snapshot updates; publish-render alternates prebuilt immutable snapshots and includes subscription refresh/widget work, not tracker sorting or snapshot creation.",
 	"Renderer wall/CPU are batch means per operation. Median/p95 summarize trial batch means, not individual render tail latency.",
 	"Hook timings are individual awaited mock dispatches. Normal tool_execution_end follows each tool_result and is timed separately, with zero subprocesses asserted. Tool filesystem/shell bodies and fixture Git setup are excluded. No real tool implementation is timed.",
@@ -198,6 +198,7 @@ if (!args.includes("--worker")) {
 	let rendererExtension: any;
 	let setTmp: Function | undefined;
 	const registryKey = Symbol.for("pi.filechanges.tracker");
+	const emptyRounds = Object.freeze([]);
 	const mockKey = Symbol.for("pi.filechanges.benchmark.renderer-tracker");
 	let cleanupPromise: Promise<void> | undefined;
 	function cleanup(): Promise<void> {
@@ -336,7 +337,7 @@ if (!args.includes("--worker")) {
 			const snapshots = [items(n, fixture), items(n, fixture)];
 			let snapshot = snapshots[0];
 			let subscriber: Function = () => {};
-			(globalThis as any)[mockKey] = { getContext: () => ctx, getChanges: () => snapshot, getMode: () => "all",
+			(globalThis as any)[mockKey] = { getContext: () => ctx, getChanges: () => snapshot, getRounds: () => emptyRounds, getRoundNumber: () => 0, getMode: () => "all",
 				isWidgetSuppressed: () => false, subscribe(fn: Function) { subscriber = fn; return () => {}; } };
 			const pi = new MockPi();
 			if (rendererExtension) await rendererExtension.default(pi);
@@ -362,7 +363,7 @@ if (!args.includes("--worker")) {
 				row.lines = output.length;
 				if (row.exec_file_calls) throw new Error("Renderer launched a subprocess");
 				if (variant !== "bare") {
-					if (!stripTerminalSequences(output.join("\n")).includes("Session changes")) throw new Error("Renderer snapshot was not published");
+					if (!stripTerminalSequences(output.join("\n")).includes(variant === "candidate" ? "Changes:" : "Session changes")) throw new Error("Renderer snapshot was not published");
 					for (const width of widths) if (render(width).some((line: string) => visibleWidth(line) > width)) throw new Error(`Renderer exceeded width ${width}`);
 				}
 			}
@@ -377,7 +378,7 @@ if (!args.includes("--worker")) {
 				return Object.freeze({ ...item, path, absPath: join(fixture, path), absolutePath: join(fixture, path) });
 			}));
 			let subscriber: Function = () => {};
-			(globalThis as any)[mockKey] = { getContext: () => ctx, getChanges: () => snapshot, getMode: () => "all",
+			(globalThis as any)[mockKey] = { getContext: () => ctx, getChanges: () => snapshot, getRounds: () => emptyRounds, getRoundNumber: () => 0, getMode: () => "all",
 				isWidgetSuppressed: () => false, subscribe(fn: Function) { subscriber = fn; return () => {}; } };
 			const pi = new MockPi();
 			if (rendererExtension) await rendererExtension.default(pi);
@@ -386,12 +387,12 @@ if (!args.includes("--worker")) {
 				const output: string[] = ctx.widget?.render(width) ?? [];
 				const columns = output.map((line) => visibleWidth(line));
 				if (columns.some((columns) => columns > width)) throw new Error(`Long-path fixture exceeded width ${width}`);
-				if (variant === "candidate" && (output.length !== 8 || !stripTerminalSequences(output.join("\n")).includes("14 more"))) throw new Error("Candidate long-path Panel must use exactly eight physical rows with overflow");
-				if (variant === "baseline" && output.length <= 10) throw new Error("Long-path fixture did not exercise baseline wrapping");
+				if (variant === "candidate" && (output.length !== 1 || !stripTerminalSequences(output.join("\n")).includes("/filechanges"))) throw new Error("Candidate Panel must use exactly one physical row");
+				if (variant === "baseline" && output.length !== 8) throw new Error("Saved baseline Panel must use eight physical rows");
 				if (variant === "bare" && output.length) throw new Error("Bare long-path fixture painted a Panel");
 				layoutFixtures.push({ fixture: "long-path-physical-width", variant, trial, items: snapshot.length, width,
 					physical_lines: output.length, max_columns: Math.max(0, ...columns), path_columns: visibleWidth(snapshot[0].path),
-					file_row_budget: variant === "candidate" ? 4 : variant === "baseline" ? 8 : 0 });
+					file_row_budget: variant === "baseline" ? 6 : 0 });
 			}
 			await dispose(pi, ctx); delete (globalThis as any)[mockKey];
 		}
@@ -424,7 +425,7 @@ if (!args.includes("--worker")) {
 		for (const item of restored) await writeFile(item.absPath, changed(0));
 		h = await makeHarness(cwd, [{ type: "custom", customType: "filechanges:session-set", data: { items: restored, round: restored.map((item) => item.path), mode: "all", timestamp: 1 } }]);
 		await hook(h.pi, h.ctx, "startup-restore", restoreItems, 0, "session_start", { type: "session_start" });
-		if (extension && !h.ctx.widget?.render(80).join("\n").includes("Session changes")) throw new Error("Restore did not paint fixture changes");
+		if (extension && !h.ctx.widget?.render(80).join("\n").includes(variant === "candidate" ? "Changes:" : "Session changes")) throw new Error("Restore did not paint fixture changes");
 		for (let i = 0; i < hookIterations; i++) {
 			await hook(h.pi, h.ctx, "no-edit-prompt", restoreItems, i, "before_agent_start",
 				{ type: "before_agent_start", messageType: "user", prompt: "answer only", systemPrompt: "" });
@@ -463,7 +464,7 @@ if (!args.includes("--worker")) {
 				if (end.exec_file_calls) throw new Error(`${scenario} normal execution-end launched a subprocess after result reconciliation`);
 				if (end.widget_sets || end.render_requests || end.appended) throw new Error(`${scenario} normal execution-end duplicated a state change`);
 				await hook(h.pi, h.ctx, scenario, 1, i, "agent_settled", { type: "agent_settled" });
-				if (extension && scenario !== "bash-read-only" && !h.ctx.widget?.render(80).join("\n").includes("file-0.txt")) throw new Error(`${scenario} did not track the mutation`);
+				if (extension && scenario !== "bash-read-only" && !h.ctx.widget?.render(80).join("\n").includes(variant === "candidate" ? "Changes: 1 file" : "file-0.txt")) throw new Error(`${scenario} did not track the mutation`);
 				if (scenario === "bash-read-only" && h.ctx.widget) throw new Error("Read-only Bash was attributed as a change");
 				await hook(h.pi, h.ctx, "settle-clean", 1, i, "agent_settled", { type: "agent_settled" });
 			}

@@ -129,9 +129,9 @@ function seed(dir, count = 40) {
   });
   const entries = [
     { type: 'session', version: 3, id: randomUUID(), timestamp, cwd: dir },
-    { type: 'model_change', id: 'm1', parentId: null, timestamp, provider: 'fc-live', modelId: 'fixture' },
+    { type: 'model_change', id: 'm1', parentId: null, timestamp, provider: 'ai-model-router', modelId: 'fixture' },
     { type: 'message', id: 'u1', parentId: 'm1', timestamp, message: { role: 'user', content: [{ type: 'text', text: 'FC_SEEDED' }], timestamp: Date.now() } },
-    { type: 'message', id: 'a1', parentId: 'u1', timestamp, message: { role: 'assistant', api: 'fc-live-stream', provider: 'fc-live', model: 'fixture', timestamp: Date.now(), content: [{ type: 'text', text: 'FC_SEED_DONE' }], stopReason: 'stop', usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } } } },
+    { type: 'message', id: 'a1', parentId: 'u1', timestamp, message: { role: 'assistant', api: 'fc-live-stream', provider: 'ai-model-router', model: 'fixture', timestamp: Date.now(), content: [{ type: 'text', text: 'FC_SEED_DONE' }], stopReason: 'stop', usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } } } },
     { type: 'custom', id: 'c1', parentId: 'a1', timestamp, customType: 'filechanges:session-set', data: { items, promptPaths: [] } },
   ];
   writeFileSync(file, entries.map((e) => JSON.stringify(e)).join('\n') + '\n');
@@ -144,12 +144,12 @@ async function start(label, extension, { dir, session, width = 100, height = 32,
   mkdirSync(dir, { recursive: true });
   const config = join(area, 'agent');
   mkdirSync(config);
-  writeFileSync(join(config, 'settings.json'), JSON.stringify({ quietStartup: true, theme: 'dark', defaultProvider: 'fc-live', defaultModel: 'fixture', enableAnalytics: false, enableInstallTelemetry: false, cacheWarming: 'off', fullscreenCopyOnSelect: false, compaction: { enabled: false }, retry: { enabled: false } }));
+  writeFileSync(join(config, 'settings.json'), JSON.stringify({ quietStartup: true, theme: 'dark', defaultProvider: 'ai-model-router', defaultModel: 'fixture', enableAnalytics: false, enableInstallTelemetry: false, cacheWarming: 'off', fullscreenCopyOnSelect: false, compaction: { enabled: false }, retry: { enabled: false } }));
   const host = { label, mode, name: `ag-fc-${process.pid}-${sequence}`, dir, events: join(area, 'events.jsonl'), log: join(area, 'ansi.log'), area };
   const env = { HOME: area, PATH: process.env.PATH, TERM: 'xterm-256color', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8',
     PI_CODING_AGENT_DIR: config, PI_SKIP_VERSION_CHECK: '1', PI_TELEMETRY: '0', PI_OFFLINE: '1', PI_TRUE_COLOR: '1', PI_IMAGE_PROTOCOL: 'none',
     PI_PROGRAM_STATUS: '0', PI_TUI_WRITE_LOG: host.log, FC_LIVE_EVENTS: host.events, ...(extension ? { FC_LIVE_EXTENSION: extension } : {}) };
-  const args = [process.execPath, cli, '--offline', '--no-extensions', '--no-skills', '--no-prompt-templates', '--no-context-files', '--no-approve', '--no-mcp', '--no-themes', '--thinking', 'off', '--provider', 'fc-live', '--model', 'fixture', '--tui-mode', mode, '--use-theme', 'dark', '--session-dir', join(dir, 'sessions'), '-e', zen, '--zen', '-e', fixture, ...(session ? ['--session', session] : [])];
+  const args = [process.execPath, cli, '--offline', '--no-extensions', '--no-skills', '--no-prompt-templates', '--no-context-files', '--no-approve', '--no-mcp', '--no-themes', '--thinking', 'off', '--provider', 'ai-model-router', '--model', 'fixture', '--tui-mode', mode, '--use-theme', 'dark', '--session-dir', join(dir, 'sessions'), '-e', zen, '--zen', '-e', fixture, ...(session ? ['--session', session] : [])];
   // The suite owns one private server and broker. Each host is an argv launch
   // with isolated config and HOME, never a GUI or an inherited model account.
   const t0 = performance.now();
@@ -208,7 +208,7 @@ async function idle(host, label) {
   await sleep(1200);
   const c = statSync(host.log).size;
   const bytes = readFileSync(host.log).subarray(a, c);
-  report.idle.push({ label, sliceMs: 1200, bytes: [b - a, c - b], panelTextWrites: (bytes.toString().match(/Session changes|seed-\d+\.txt/g) ?? []).length });
+  report.idle.push({ label, sliceMs: 1200, bytes: [b - a, c - b], panelTextWrites: (bytes.toString().match(/Changes:|Session changes|seed-\d+\.txt/g) ?? []).length });
   assert.deepEqual([b - a, c - b], [0, 0], 'Static fixture wrote ANSI bytes while idle');
   check(`${host.mode}: static candidate Panel writes zero bytes in two 1.2-second idle slices`);
 }
@@ -218,37 +218,62 @@ async function runBehavior() {
     let text = await prompt(host, 'FC_CREATE');
     assert.equal(readFileSync(join(host.dir, 'alpha.txt'), 'utf8'), 'alpha.txt\n');
     assert.equal(readFileSync(join(host.dir, 'beta.txt'), 'utf8'), 'beta.txt\n');
-    assert(panel(text).includes('alpha.txt') && panel(text).includes('beta.txt'));
-    assert(panel(text).includes('2 this prompt'));
-    check('real write tools create two files and Panel marks both');
+    assert.equal(panel(text).split('\n').length, 1);
+    assert(panel(text).includes('Changes: 2 files') && panel(text).includes('Round 1: 2 files'));
+    assert(!panel(text).includes('alpha.txt'));
+    check('real write tools create two files with a one-line round summary');
     text = await prompt(host, 'accidental no-edit prompt');
-    assert(panel(text).includes('alpha.txt') && panel(text).includes('beta.txt'));
-    assert(!panel(text).includes('this prompt'));
-    check('no-edit prompt preserves Session set and clears Prompt activity');
+    assert(panel(text).includes('Changes: 2 files') && panel(text).includes('Round 2: 0 files'));
+    check('no-edit prompt preserves Session set without creating a history group');
     text = await prompt(host, 'FC_MUTATE');
-    const rows = panel(text).split('\n');
-    assert(rows.find((line) => line.includes('alpha.txt'))?.includes('this prompt'));
-    assert(!rows.find((line) => line.includes('beta.txt'))?.includes('this prompt'));
-    assert(panel(text).includes('1 this prompt'));
-    assert(rows.find((line) => line.includes('alpha.txt'))?.includes('+2/-0'));
-    assert(rows.find((line) => line.includes('beta.txt'))?.includes('+1/-0'));
-    check('third prompt marks only alpha and keeps cumulative beta');
+    assert(panel(text).includes('Changes: 2 files') && panel(text).includes('Round 3: 1 file'));
+    await command(host, '/filechanges');
+    text = await wait(host, screen => screen.includes('Round 3: 1 file touched') && screen.includes('Session set (cumulative)'), 'grouped List');
+    assert.equal(panel(text), '');
+    assert(text.indexOf('Round 3:') < text.indexOf('Round 1:'));
+    assert(!text.includes('Round 2:'));
+    const detail = text.slice(text.indexOf('Round 3:'), text.indexOf('Escape closes'));
+    assert.equal((detail.match(/alpha\.txt/g) ?? []).length, 3, detail);
+    assert(detail.includes('alpha.txt +2/-0') && detail.includes('beta.txt +1/-0'));
+    const cumulative = text.indexOf('Session set (cumulative)');
+    const history = text.slice(text.indexOf('Round 3:'), cumulative);
+    assert(!/[+-]\d/.test(history), 'Round paths must not claim cumulative counts');
+    key(host, 'Escape');
+    await stable(host);
+    check('real List separates repeated paths by round and keeps counts cumulative');
     const session = host.session;
     const dir = host.dir;
     await stop(host);
     host = await start('resume', candidate, { dir, session });
     text = await stable(host);
-    assert(panel(text).includes('alpha.txt') && panel(text).includes('beta.txt'));
-    check('resume restores the persisted Session set');
+    assert(panel(text).includes('Changes: 2 files') && panel(text).includes('Round 3: 1 file'));
+    check('resume restores the persisted Session set and rounds');
     const readyCount = events(host).filter((e) => e.type === 'ready').length;
     await command(host, '/reload');
     await wait(host, (_text, list) => list.filter((e) => e.type === 'ready').length > readyCount, 'reload');
     text = await stable(host);
-    assert(panel(text).includes('alpha.txt') && panel(text).includes('beta.txt'));
-    check('reload restores the Panel without user-session changes');
+    assert(panel(text).includes('Changes: 2 files') && panel(text).includes('Round 3: 1 file'));
+    await command(host, '/filechanges');
+    await wait(host, screen => screen.includes('Round 3: 1 file touched') && screen.includes('Round 1: 2 files touched'), 'history after reload');
+    key(host, 'Escape');
+    await stable(host);
+    check('reload restores round history without user-session changes');
+    // Restore has no content snapshots outside a repo. Remove fixture files,
+    // then Clear and create again to capture fresh Originals for the revert.
+    await prompt(host, 'FC_REVERT');
+    await command(host, '/filechanges-clear');
+    await prompt(host, 'FC_CREATE');
+    text = await prompt(host, 'FC_REVERT');
+    assert(panel(text).includes('Changes: 0 files') && panel(text).includes('Round 2: 2 files'), text);
+    await command(host, '/filechanges');
+    await wait(host, screen => screen.includes('Round 2: 2 files touched') && screen.includes('No remaining session changes.'), 'history after complete revert');
+    key(host, 'Escape');
+    await stable(host);
+    check('complete real Bash revert preserves history with no current changes');
+    await prompt(host, 'FC_CREATE');
     const before = ['alpha.txt', 'beta.txt'].map((name) => hash(join(dir, name)));
     await command(host, '/filechanges-clear');
-    text = await wait(host, (screen) => !panel(screen).includes('Session changes'), 'Clear hides Panel');
+    text = await wait(host, (screen) => !panel(screen).includes('Changes:'), 'Clear hides Panel');
     assert.deepEqual(['alpha.txt', 'beta.txt'].map((name) => hash(join(dir, name))), before);
     const records = readFileSync(host.session, 'utf8').trim().split('\n').map((line) => JSON.parse(line));
     assert.equal(records.filter((e) => e.type === 'custom' && e.customType === 'filechanges:session-set').at(-1).data.items.length, 0);
@@ -264,9 +289,10 @@ async function runList(mode) {
   const host = await start('seeded-list', candidate, { dir, session, mode });
   try {
     let text = await stable(host);
-    assert(panel(text).includes('40 files') && panel(text).includes('34 more'));
-    assert.equal((panel(text).match(/seed-\d+\.txt/g) ?? []).length, 6);
-    checkList('40-file restored Session set stays compact in Panel');
+    assert(panel(text).includes('40 files') && panel(text).includes('/filechanges'));
+    assert.equal(panel(text).split('\n').length, 1);
+    assert(!panel(text).includes('seed-01.txt'));
+    checkList('40-file restored Session set uses exactly one Panel row');
     await idle(host, `${mode}: candidate seeded static Panel`);
     const settledBefore = events(host).filter((e) => e.type === 'settled').length;
     await command(host, '/filechanges');
@@ -297,9 +323,9 @@ async function runList(mode) {
     verifyList('PageUp returns to the first List file', () => assert(text.includes('seed-01.txt'), text));
     key(host, 'Escape');
     text = await stable(host);
-    verifyList('Escape restores the six-file cumulative Panel', () => {
-      assert(panel(text).includes('40 files') && panel(text).includes('34 more'));
-      assert.equal((panel(text).match(/seed-\d+\.txt/g) ?? []).length, 6);
+    verifyList('Escape restores the one-line cumulative Panel', () => {
+      assert(panel(text).includes('40 files') && panel(text).includes('/filechanges'));
+      assert.equal(panel(text).split('\n').length, 1);
     });
     await command(host, '/fc-live-draft');
     await wait(host, (screen) => /^created\s+seed-/m.test(screen), 'draft List opens');
@@ -313,7 +339,7 @@ async function runList(mode) {
     });
     key(host, 'C-u');
     driver.resize(host, 40, 24);
-    text = await wait(host, (screen) => panel(screen).includes('seed-01.txt'), '40-column Panel resize');
+    text = await wait(host, (screen) => panel(screen).includes('40 files') && screen.split('\n').length === 24, '40-column Panel resize');
     assert(panel(text).includes('40 files'));
     const dark = styledPanel(host);
     await command(host, '/fc-live-theme light');
@@ -322,7 +348,7 @@ async function runList(mode) {
     const light = styledPanel(host);
     verifyList('40-column resize and real theme switch keep Panel visible', () => {
       assert.notEqual(light, dark, 'Panel ANSI colors did not change with theme');
-      assert(panel(capture(host)).includes('seed-01.txt'));
+      assert(panel(capture(host)).includes('40 files'));
     });
     await command(host, '/filechanges');
     await wait(host, (screen) => /^created\s+seed-/m.test(screen), 'narrow List');

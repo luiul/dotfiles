@@ -130,12 +130,13 @@ Key behaviors:
 
 - One cumulative Session set per session, never reset per prompt. Counts compare against each file's Original while it remains in memory. A Revert forgets both the Change and Original, so later external edits to that reconciled file are not picked up by settlement. A later touch captures a fresh Original.
 - Tracks `edit`/`write` at any path. Bash detection uses Git status and command-path snapshots, including paths outside the cwd repo. Bash remains best effort, not a guarantee of authorship.
-- The Panel always shows the Session set. A new prompt resets only Prompt activity markers, never the file list. Counts remain cumulative, not per prompt.
-- The Panel uses a summary, up to six width-safe file rows, and an overflow hint. Directory prefixes shorten before filename tails. All rows keep the dim gutter, without backgrounds or animations.
-- `/filechanges` opens a complete scrollable List with full paths and Repo state. The Panel hides while the List is open and returns on close. Escape closes it. `/filechanges-clear` forgets tracking without changing files. Both take no arguments; Round and Mode filters are retired.
-- Repo state refreshes on settlement, Bash results, restore, and `/filechanges`. External staging can remain stale until the next refresh. Routine state yields space to filenames in the Panel; conflicts stay visible.
-- Semantic colors distinguish Kind and Counts. Routine Repo state and Prompt activity remain quiet metadata. VS Code through Cmd+E remains the diff review surface.
-- The Session set and Prompt activity persist through custom entries. Older entries still load, with saved Mode ignored. Restore rebuilds Originals from HEAD in the cwd repo, so exact first-touch counts after reload are not guaranteed for pre-dirty files.
+- The Panel uses one width-safe summary row: Session set size, current Round touched-file count, and `/filechanges`. Narrow widths drop Round detail before the command hint. The dim gutter remains, without backgrounds or animations.
+- `/filechanges` opens a complete scrollable List with Round history, newest first, then separate cumulative rows with counts and Repo state. Round groups contain file paths only. Repeated files appear in each relevant Round, and later Revert does not erase history.
+- The Panel hides while the List is open and returns on close. Escape closes it. `/filechanges-clear` forgets the Session set, Round history, and numbering without changing files. Both commands take no arguments; the old Round and Mode filters remain retired.
+- A Round is one user-initiated run and its work. Internal tool turns, retries, steering, and queued continuations stay in that run. Read-only runs count toward numbering but have no history group.
+- Repo state refreshes on settlement, Bash results, restore, and `/filechanges`. External staging can remain stale until the next refresh. Semantic colors distinguish Kind and Counts in the List.
+- VS Code through Cmd+E remains the diff review surface. No automatic messages are added to the Transcript.
+- The Session set, Prompt activity, and path-only Round history persist through custom entries outside model context. Older entries load without invented history. Restore rebuilds Originals from HEAD in the cwd repo, so exact first-touch counts after reload are not guaranteed for pre-dirty files.
 - Ignore rules, OS temporary-directory exclusions, and binary detection remain. Project `filechanges.ignore` settings override global settings.
 - Rendering uses cached state only. No filesystem reads, Git calls, watchers, or polling run in `render()`. Unchanged content skips repeated diff work. Session shutdown releases tracking state and subscriptions.
 

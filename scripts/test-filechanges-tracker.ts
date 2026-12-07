@@ -238,6 +238,7 @@ try {
 	await writeFile(join(h.ctx.cwd, "concurrent.txt"), "initial\nfirst\nsecond\n");
 	await Promise.all(["parallel2", "parallel1"].map((id) => h.pi.fire("tool_result", h.ctx, { toolName: "write", toolCallId: id })));
 	check("concurrent same-file hooks preserve earliest Original", () => assert.equal(h.tracker.getChanges().find((row) => row.path === "concurrent.txt")?.added, 2));
+	check("parallel shared captures record a path only once per round", () => assert.equal(h.tracker.getRounds()[0].files.filter((file) => file.path === "concurrent.txt").length, 1));
 	// One hook completes and mutates while the other capture is still awaiting Git.
 	await writeFile(join(h.ctx.cwd, "mixed.txt"), "initial\n");
 	const slowCapture = h.pi.fire("tool_call", h.ctx, { toolName: "bash", input: { command: "echo more >> mixed.txt" }, toolCallId: "mixed-bash" });
@@ -254,6 +255,34 @@ try {
 	check("factory owners and sessions isolated", () => { assert.notStrictEqual(outside.tracker, h.tracker); assert.equal(outside.tracker.getChanges().length, 1); assert(!h.tracker.getChanges().some((row) => row.path === "same.txt")); });
 	await bash(h, `echo next >> '${join(dir, "plain", "same.txt")}'`, () => writeFile(join(dir, "plain", "same.txt"), "outside\nnext\n"));
 	check("bash tracks outside repo against before-content", () => assert.equal(h.tracker.getChanges().find((row) => row.absPath === join(realpathSync(join(dir, "plain")), "same.txt"))?.added, 1));
+	const stateRace = harness(h.ctx.cwd); all.push(stateRace);
+	await stateRace.pi.fire("before_agent_start", stateRace.ctx, { messageType: "user" });
+	await mutate(stateRace, "state-race.txt", "content\n");
+	await stateRace.pi.fire("agent_settled", stateRace.ctx);
+	await stateRace.pi.fire("before_agent_start", stateRace.ctx, { messageType: "user" });
+	await stateRace.pi.fire("tool_call", stateRace.ctx, { toolName: "bash", toolCallId: "state-race", input: { command: "git commit -m snapshot" } });
+	git("add", "state-race.txt");
+	git("-c", "user.email=test@test", "-c", "user.name=test", "commit", "-qm", "state race");
+	const realRead = fsPromises.readFile;
+	let reading!: () => void, resumeRead!: () => void;
+	const readStarted = new Promise<void>((resolve) => { reading = resolve; });
+	const readAllowed = new Promise<void>((resolve) => { resumeRead = resolve; });
+	const stateRead = spyOn(fsPromises, "readFile").mockImplementation((async (path: any, ...args: any[]) => {
+		if (String(path).endsWith("/state-race.txt")) { reading(); await readAllowed; }
+		return (realRead as any)(path, ...args);
+	}) as any);
+	let raceResult: Promise<void> | undefined;
+	try {
+		raceResult = stateRace.pi.fire("tool_result", stateRace.ctx, { toolName: "bash", toolCallId: "state-race" });
+		await Promise.race([readStarted, Bun.sleep(10000).then(() => { throw new Error("status fallback did not read fixture"); })]);
+		await stateRace.tracker.refreshRepoStates();
+		resumeRead();
+		await raceResult;
+	} finally { resumeRead(); stateRead.mockRestore(); await raceResult; }
+	check("concurrent Repo state refresh cannot mark a status-only commit as a new round mutation", () => {
+		assert.equal(stateRace.tracker.getChanges()[0].repoState, "committed");
+		assert.deepEqual(stateRace.tracker.getRounds().map((round) => round.number), [1]);
+	});
 	const legacy = harness(h.ctx.cwd, [{ type: "custom", customType: "filechanges:session-set", data: {
 		items: [
 			{ path: "z.txt", absPath: join(h.ctx.cwd, "z.txt"), kind: "created", added: 1, updatedAt: 100 },
@@ -268,6 +297,82 @@ try {
 	const restored = harness(h.ctx.cwd, h.pi.entries); all.push(restored);
 	await restored.pi.fire("session_start", restored.ctx);
 	check("new persisted shape restores paths and activity", () => assert.deepEqual(restored.tracker.getChanges().map((row) => [row.path, row.touchedThisPrompt]), h.tracker.getChanges().map((row) => [row.path, row.touchedThisPrompt])));
+	const history = harness(join(dir, "plain")); all.push(history);
+	const historyPaths = () => history.tracker.getRounds().map((round) => [round.number, round.files.map((file) => file.path)]);
+	await history.pi.fire("before_agent_start", history.ctx, { messageType: "user" });
+	await mutate(history, "rounds.txt", "first\n");
+	await mutate(history, "rounds.txt", "first\nagain\n");
+	await history.pi.fire("agent_settled", history.ctx);
+	check("first round records actual mutations once and freezes projections", () => {
+		assert.deepEqual(historyPaths(), [[1, ["rounds.txt"]]]);
+		const rounds = history.tracker.getRounds();
+		assert.strictEqual(history.tracker.getRounds(), rounds);
+		assert(Object.isFrozen(rounds) && Object.isFrozen(rounds[0]) && Object.isFrozen(rounds[0].files) && Object.isFrozen(rounds[0].files[0]));
+	});
+	await history.pi.fire("before_agent_start", history.ctx, { messageType: "user" });
+	await mutate(history, "rounds.txt", "first\nagain\n");
+	await history.pi.fire("agent_settled", history.ctx);
+	check("read-only and no-op rounds count but have no history group", () => { assert.equal(history.tracker.getRoundNumber(), 2); assert.deepEqual(historyPaths(), [[1, ["rounds.txt"]]]); });
+	const beforeReadOnly = history.pi.entries.length;
+	await history.pi.fire("before_agent_start", history.ctx, { messageType: "user" });
+	await history.pi.fire("agent_settled", history.ctx);
+	check("read-only rounds append only constant-size metadata, never copied history", () => {
+		assert.deepEqual(history.pi.entries.slice(beforeReadOnly).map((entry) => [entry.customType, entry.data]), [["filechanges:round", { number: 3, files: [] }]]);
+	});
+	// Continue in this round for the next real mutation.
+	await mutate(history, "rounds.txt", null);
+	await history.pi.fire("agent_settled", history.ctx);
+	check("revert keeps the file under each touched round with no cumulative row", () => {
+		assert.equal(history.tracker.getChanges().length, 0);
+		assert.deepEqual(historyPaths(), [[3, ["rounds.txt"]], [1, ["rounds.txt"]]]);
+	});
+	check("history entries are deltas, not full history in every snapshot", () => {
+		assert(history.pi.entries.filter((entry) => entry.customType === "filechanges:session-set").every((entry) => !("rounds" in entry.data)));
+		const files = history.pi.entries.filter((entry) => entry.customType === "filechanges:round").flatMap((entry) => entry.data.files);
+		assert.equal(files.filter((file) => file.path === "rounds.txt").length, 2);
+	});
+	const historyRestore = harness(history.ctx.cwd, history.pi.entries); all.push(historyRestore);
+	await historyRestore.pi.fire("session_start", historyRestore.ctx);
+	check("restore retains history even when the Session set is empty", () => {
+		assert.deepEqual(historyRestore.tracker.getRounds(), history.tracker.getRounds());
+		assert.equal(historyRestore.tracker.getRoundNumber(), 3);
+	});
+	await history.pi.fire("before_agent_start", history.ctx, { messageType: "custom" });
+	await history.pi.fire("agent_start", history.ctx);
+	await history.pi.fire("message_start", history.ctx, { message: { role: "user", content: "steering or queued follow-up" } });
+	check("custom retries, steering and queued continuation messages keep the round", () => assert.equal(history.tracker.getRoundNumber(), 3));
+	await history.pi.fire("before_agent_start", history.ctx, { messageType: "user" });
+	await mutate(history, "rounds.txt", "new\n");
+	await history.pi.fire("agent_settled", history.ctx, { aborted: true });
+	check("aborted work retains actual touched files without per-round counts", () => {
+		assert.equal(history.tracker.getRounds()[0].number, 4);
+		assert.deepEqual(Object.keys(history.tracker.getRounds()[0].files[0]).sort(), ["absPath", "path"]);
+	});
+	const branchSnapshot = history.pi.entries.filter((entry) => entry.data.roundNumber === 1 || entry.customType === "filechanges:round" && entry.data.number === 1);
+	historyRestore.ctx.sessionManager.getBranch = () => branchSnapshot;
+	await historyRestore.pi.fire("session_tree", historyRestore.ctx);
+	check("tree restore follows selected history, not future rounds", () => {
+		assert.equal(historyRestore.tracker.getRoundNumber(), 1);
+		assert.deepEqual(historyRestore.tracker.getRounds().map((round) => round.number), [1]);
+	});
+	await mutate(history, "package-lock.json", "ignored");
+	check("ignored mutations never enter round history", () => assert(!history.tracker.getRounds().some((round) => round.files.some((file) => file.path === "package-lock.json"))));
+	history.tracker.clear();
+	check("Clear forgets history and round numbering without changing files", () => {
+		assert.equal(history.tracker.getRoundNumber(), 0); assert.deepEqual(history.tracker.getRounds(), []);
+		assert.equal(require("node:fs").readFileSync(join(history.ctx.cwd, "rounds.txt"), "utf8"), "new\n");
+	});
+	check("legacy snapshots do not invent historical rounds", () => assert.deepEqual(legacy.tracker.getRounds(), []));
+	const badHistory = harness(history.ctx.cwd, [{ type: "custom", customType: "filechanges:session-set", data: {
+		items: [], roundNumber: 3, rounds: [null, { number: 4, files: [] }, { number: 3, files: [null, { path: "bad" }, { path: "tmp", absPath: join(dir, "excluded", "hidden") }, { path: "safe", absPath: join(dir, "plain", "safe") }] }],
+	} }]); all.push(badHistory);
+	await badHistory.pi.fire("session_start", badHistory.ctx);
+	check("malformed and temporary history entries are excluded on restore", () => assert.deepEqual(badHistory.tracker.getRounds().map((round) => [round.number, round.files.map((file) => file.path)]), [[3, ["safe"]]]));
+	const unordered = harness(history.ctx.cwd, [{ type: "custom", customType: "filechanges:session-set", data: {
+		items: [], roundNumber: 3, rounds: [3, 1, 2].map((number) => ({ number, files: [{ path: "safe", absPath: join(dir, "plain", "safe") }] })),
+	} }]); all.push(unordered);
+	await unordered.pi.fire("session_start", unordered.ctx);
+	check("restored groups sort by number rather than serialized insertion order", () => assert.deepEqual(unordered.tracker.getRounds().map((round) => round.number), [3, 2, 1]));
 	git("add", "base.txt"); git("-c", "user.email=test@test", "-c", "user.name=test", "commit", "-qm", "base update");
 	await h.tracker.refreshRepoStates();
 	check("successful status can show committed", () => assert.equal(h.tracker.getChanges().find((row) => row.path === "base.txt")?.repoState, "committed"));
@@ -292,7 +397,7 @@ try {
 	h.tracker.clear();
 	await writeFile(join(h.ctx.cwd, "after-clear.txt"), "not attributed\n");
 	await h.pi.fire("tool_result", h.ctx, { toolName: "write", toolCallId: "clear-pending", isError: true });
-	check("clear drops pending captures and persists empty set", () => { assert.equal(h.tracker.getChanges().length, 0); assert.deepEqual(h.pi.entries.at(-1).data, { items: [], promptPaths: [] }); });
+	check("clear drops pending captures and persists empty set", () => { assert.equal(h.tracker.getChanges().length, 0); assert.deepEqual(h.pi.entries.at(-1).data, { items: [], promptPaths: [], roundNumber: 0 }); });
 	await mutate(h, "base.txt", "fresh\npost-clear\n");
 	check("counts restart after clear", () => assert.equal(h.tracker.getChanges()[0].added, 1));
 	process.env.FC_SLOW_STATUS = "1";

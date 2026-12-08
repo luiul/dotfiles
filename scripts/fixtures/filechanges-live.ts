@@ -1,14 +1,36 @@
 /** Local deterministic provider and public command probe for test-filechanges-live.mjs. */
 import { createAssistantMessageEventStream } from "@earendil-works/pi-ai";
-import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
+import childProcess from "node:child_process";
+import { syncBuiltinESMExports } from "node:module";
+import { promisify } from "node:util";
 
 export default async function (pi: ExtensionAPI) {
 	const eventsPath = process.env.FC_LIVE_EVENTS!;
 	const note = (type: string, data: Record<string, unknown> = {}) => {
 		appendFileSync(eventsPath, JSON.stringify({ type, at: Date.now(), pid: process.pid, ...data }) + "\n");
 	};
+	const styles = (ctx: ExtensionContext) => Object.fromEntries((["accent", "text", "muted", "dim", "success", "warning", "error", "toolDiffAdded", "toolDiffRemoved", "borderMuted"] as const)
+		.map((role) => [role, ctx.ui.theme.fg(role, "FC_STYLE")]));
+	// Count tracker launches before importing it. No process, polling or disk write
+	// is added per launch. This probe exists only in the private fixture host.
+	const gitCalls: string[] = [];
+	if (process.env.FC_LIVE_COUNT_GIT === "1") {
+		const original = childProcess.execFile;
+		(childProcess as any).execFile = function (file: string, ...args: any[]) {
+			if (file === "git") gitCalls.push(Array.isArray(args[0]) ? args[0][0] : "unknown");
+			return (original as any).call(childProcess, file, ...args);
+		};
+		(childProcess.execFile as any)[promisify.custom] = (file: string, ...args: any[]) => new Promise((resolve, reject) => {
+			(childProcess.execFile as any)(file, ...args, (error: Error | null, stdout: string, stderr: string) => {
+				if (error) reject(error);
+				else resolve({ stdout, stderr });
+			});
+		});
+		syncBuiltinESMExports();
+	}
 	// getCommands() exposes SlashCommandInfo, not handlers. Capture registration through a
 	// forwarding API wrapper instead. The production command and UI run unchanged.
 	let openList: ((args: string, ctx: ExtensionCommandContext) => Promise<void>) | undefined;
@@ -43,7 +65,7 @@ export default async function (pi: ExtensionAPI) {
 					const last = context.messages.at(-1) as any;
 					const text = Array.isArray(last?.content) ? last.content.filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n") : String(last?.content ?? "");
 					await options?.onPayload?.({ fixture: text }, model);
-					await options?.onResponse?.({ status: 200, headers: new Headers() }, model);
+					await options?.onResponse?.({ status: 200, headers: {} }, model);
 					const emit = async (event: any) => {
 						await options?.onProviderStreamEvent?.(event, model);
 						stream.push(event);
@@ -95,10 +117,15 @@ export default async function (pi: ExtensionAPI) {
 			if (/\x1b\[.*[~FH]$/.test(data)) note("navigation", { data });
 			return undefined;
 		});
-		note("ready", { mode: ctx.mode, session: ctx.sessionManager.getSessionFile(), commands: pi.getCommands().map((c) => c.name) });
+		note("ready", { mode: ctx.mode, session: ctx.sessionManager.getSessionFile(), commands: pi.getCommands().map((c) => c.name),
+			styles: styles(ctx), gitCalls });
 	});
-	pi.on("agent_settled", (_event, ctx) => note("settled", { session: ctx.sessionManager.getSessionFile() }));
+	pi.on("agent_settled", (_event, ctx) => note("settled", { session: ctx.sessionManager.getSessionFile(), gitCalls }));
 	pi.on("session_shutdown", () => note("shutdown"));
+	pi.registerCommand("fc-live-stats", {
+		description: "Probe final Git launch counts in the private host",
+		handler: async () => note("stats", { gitCalls }),
+	});
 	pi.registerCommand("fc-live-draft", {
 		description: "Probe the real List with an existing draft",
 		handler: async (_args, ctx) => {
@@ -111,6 +138,9 @@ export default async function (pi: ExtensionAPI) {
 	});
 	pi.registerCommand("fc-live-theme", {
 		description: "Switch the isolated host theme",
-		handler: async (args, ctx) => note("theme", { name: args, ...ctx.ui.setTheme(args) }),
+		handler: async (args, ctx) => {
+			const result = ctx.ui.setTheme(args);
+			note("theme", { name: args, ...result, styles: styles(ctx) });
+		},
 	});
 }

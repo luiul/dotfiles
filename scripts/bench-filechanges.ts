@@ -5,6 +5,7 @@
 //          --iterations=2000 --trials=5 --timeout-ms=180000
 // Each trial/variant runs in a fresh, bounded Node child. Variant order rotates.
 // This is a renderer/hook harness, NOT real interactive Pi host startup.
+// Baseline and candidate both use the exported FileChangesPanel and FileChangesList. Bare installs none of them.
 import childProcess from "node:child_process";
 import { syncBuiltinESMExports } from "node:module";
 import { createHash } from "node:crypto";
@@ -43,6 +44,7 @@ const modules = realpathSync(join(homedir(), ".pi/agent/install/releases", versi
 const base = join(modules, "@earendil-works/pi-coding-agent/dist");
 const sizes = [1, 20, 200];
 const widths = [40, 80, 120];
+const listTerminalRows = 24;
 type Variant = "bare" | "baseline" | "candidate";
 type Component = { render(width: number): string[]; invalidate(): void; dispose?(): void };
 type Row = {
@@ -50,12 +52,15 @@ type Row = {
 	operations: number; wall_us: number; cpu_us: number; user_us: number; system_us: number;
 	exec_file_calls: number; subprocesses: Record<string, number>; rss_before_bytes: number; rss_after_bytes: number;
 	lines?: number; widget_sets?: number; render_requests?: number; appended?: number;
+	// Renderer/List identity: width is one number or the cycled set. terminal_rows and pages are List only.
+	width?: number | string; terminal_rows?: number; pages?: number; scroll_lines?: number;
 };
 const assumptions = [
 	"Harness only: no model, full Pi host, terminal writes, session discovery, or other extensions. Real Pi startup must be measured separately.",
 	"Installed Pi dark theme and Text/Container. Baseline string widgets use Text(line,1,0), capped at 10 logical lines, as in installed InteractiveMode. These Text children can wrap to more physical lines.",
-	"Layout fixtures record actual physical rows for long paths. The saved baseline uses up to six file rows plus header/overflow; the candidate has one summary row and no file rows.",
-	"Renderer factory uses an aliased fixture tracker. Cached/invalidate/resize omit snapshot updates; publish-render alternates prebuilt immutable snapshots and includes subscription refresh/widget work, not tracker sorting or snapshot creation.",
+	"Layout fixtures record actual physical Panel rows for long paths. The published baseline (ab60682) must paint exactly one row. The candidate row count is recorded, not assumed. Round segment must render at width 120.",
+	"Renderer factory uses an aliased fixture tracker with synthetic Round snapshots (up to three Rounds, newest first, path-only files) and a roundNumber. Cached/invalidate/resize omit snapshot updates; publish-render alternates prebuilt immutable item and Round snapshots and includes subscription refresh/widget work, not tracker sorting or snapshot creation. No real tracker reads, Git or file reads occur in renderer or List timing.",
+	`List timing uses the exported FileChangesList with a mock TUI (${listTerminalRows} terminal rows, requestRender counter) and no keybindings object. Cached repeats render() without input. PageDown walks to the end, then PageUp back, so most operations move the viewport (pages is the measured distance, 0 means everything fits). Each PageDown/PageUp operation is one handleInput plus one render. Bare has no List: it is recorded in absent_components and never instantiated.`,
 	"Renderer wall/CPU are batch means per operation. Median/p95 summarize trial batch means, not individual render tail latency.",
 	"Hook timings are individual awaited mock dispatches. Normal tool_execution_end follows each tool_result and is timed separately, with zero subprocesses asserted. Tool filesystem/shell bodies and fixture Git setup are excluded. No real tool implementation is timed.",
 	"Module load is extension-only Jiti load with installed Pi preloaded and fsCache disabled. It is not cold process or live host startup.",
@@ -80,7 +85,8 @@ function summarize(rows: Row[]) {
 		group.push(row); groups.set(key, group);
 	}
 	return [...groups.entries()].map(([key, values]) => ({
-		key, samples: values.length, wall_median_us: quantile(values.map((v) => v.wall_us), 0.5),
+		key, samples: values.length, operations: values[0].operations, width: values[0].width, lines: values[0].lines,
+		terminal_rows: values[0].terminal_rows, pages: values[0].pages, wall_median_us: quantile(values.map((v) => v.wall_us), 0.5),
 		wall_p95_us: quantile(values.map((v) => v.wall_us), 0.95),
 		cpu_median_us: quantile(values.map((v) => v.cpu_us), 0.5), cpu_p95_us: quantile(values.map((v) => v.cpu_us), 0.95),
 		exec_file_median_per_op: quantile(values.map((v) => v.exec_file_calls / v.operations), 0.5),
@@ -107,6 +113,7 @@ if (!args.includes("--worker")) {
 	const zenSha256 = fingerprint(zenPath);
 	const benchmarkSources = Object.fromEntries([script, join(root, "scripts/bench-filechanges-renderer-mock.ts")].map((path) => [basename(path), { path, sha256: fingerprint(path) }]));
 	const layoutFixtures: any[] = [];
+	const absentComponents: any[] = [];
 	const rows: Row[] = [];
 	const workers: any[] = [];
 	const started = new Date().toISOString();
@@ -119,8 +126,11 @@ if (!args.includes("--worker")) {
 				`--iterations=${iterations}`, `--hook-iterations=${hookIterations}`, `--restore-items=${restoreItems}`, `--timeout-ms=${timeoutMs}`],
 				{ encoding: "utf8", timeout: timeoutMs, killSignal: "SIGTERM", maxBuffer: 10 * 1024 * 1024 });
 			const worker = JSON.parse(stdout);
-			rows.push(...worker.rows); layoutFixtures.push(...worker.layout_fixtures);
-			workers.push({ ...worker, rows: undefined, layout_fixtures: undefined });
+			// Compare each worker's starting input hashes with the parent's hashes.
+			for (const [name, sha256] of Object.entries(worker.benchmark_sha256)) if (sha256 !== benchmarkSources[name]?.sha256) throw new Error(`Worker ${variant} trial ${trial} ran a different ${name}`);
+			if (variant !== "bare") for (const [name, sha256] of Object.entries(worker.source_sha256)) if (sha256 !== sources[variant][name]?.sha256) throw new Error(`Worker ${variant} trial ${trial} loaded a different ${name}`);
+			rows.push(...worker.rows); layoutFixtures.push(...worker.layout_fixtures); absentComponents.push(...worker.absent_components);
+			workers.push({ ...worker, rows: undefined, layout_fixtures: undefined, absent_components: undefined });
 		}
 	}
 	// Refuse to combine numbers from sources changed by parallel agents during a run.
@@ -129,18 +139,18 @@ if (!args.includes("--worker")) {
 	}
 	if (fingerprint(zenPath) !== zenSha256) throw new Error(`Zen source changed while benchmarking: ${zenPath}`);
 	for (const entry of Object.values(benchmarkSources)) if (fingerprint(entry.path) !== entry.sha256) throw new Error(`Benchmark source changed while running: ${entry.path}`);
-	const artifact = { schema_version: 1, started, finished: new Date().toISOString(), runtime: process.version,
+	const artifact = { schema_version: 2, started, finished: new Date().toISOString(), runtime: process.version,
 		executable: process.execPath, platform: process.platform, arch: process.arch, pi: version,
-		settings: { iterations, trials, hookIterations, restoreItems, sizes, widths, timeoutMs, variants },
+		settings: { iterations, trials, hookIterations, restoreItems, sizes, widths, listTerminalRows, timeoutMs, variants },
 		sources, benchmark_sources: benchmarkSources, zen: { path: zenPath, sha256: zenSha256 }, assumptions, workers,
-		layout_fixtures: layoutFixtures, summary: summarize(rows), rows };
+		layout_fixtures: layoutFixtures, absent_components: absentComponents, summary: summarize(rows), rows };
 	const output = process.env.FILECHANGES_BENCH_JSON;
 	if (output && output !== "-") writeFileSync(resolve(output), JSON.stringify(artifact, null, 2) + "\n");
 	if (output === "-") console.log(JSON.stringify(artifact));
 	else {
 		console.log(`Harness only, Pi ${version}, Node ${process.version}, ${iterations} renderer iterations, ${trials} rotated trials`);
-		console.log("suite/scenario/items/variant                              median us    p95 us   CPU us  exec/op RSS MiB");
-		for (const row of artifact.summary) console.log(`${row.key.padEnd(57)} ${row.wall_median_us.toFixed(2).padStart(10)} ${row.wall_p95_us.toFixed(2).padStart(9)} ${row.cpu_median_us.toFixed(2).padStart(8)} ${row.exec_file_median_per_op.toFixed(2).padStart(8)} ${row.rss_median_mib.toFixed(1).padStart(7)}`);
+		console.log("suite/scenario/items/variant                              median us    p95 us   CPU us  exec/op RSS MiB   ops");
+		for (const row of artifact.summary) console.log(`${row.key.padEnd(57)} ${row.wall_median_us.toFixed(2).padStart(10)} ${row.wall_p95_us.toFixed(2).padStart(9)} ${row.cpu_median_us.toFixed(2).padStart(8)} ${row.exec_file_median_per_op.toFixed(2).padStart(8)} ${row.rss_median_mib.toFixed(1).padStart(7)} ${String(row.operations).padStart(5)}`);
 		console.log("p95 renderer values are trial batch means. CPU excludes subprocess CPU; RSS is absolute worker RSS.");
 		if (output) console.log(`JSON: ${resolve(output)}`);
 	}
@@ -148,7 +158,13 @@ if (!args.includes("--worker")) {
 	const variant = option("variant", "bare") as Variant;
 	const trial = Number(option("trial", "0"));
 	const layoutFixtures: any[] = [];
+	const absentComponents: any[] = [];
 	const rows: Row[] = [];
+	const benchmarkPaths = [script, join(root, "scripts/bench-filechanges-renderer-mock.ts")];
+	const sourcePaths = variant === "bare" ? [] : ["filechanges.ts", "filechanges-tracker.ts"].map((name) => join(variant === "baseline" ? baseline! : candidate, name));
+	const hashAll = (paths: string[]) => Object.fromEntries(paths.map((path) => [basename(path), fingerprint(path)]));
+	const benchmarkSha256 = hashAll(benchmarkPaths);
+	const sourceSha256 = hashAll(sourcePaths);
 	let active: Record<string, number> | undefined;
 	const originalExecFile = childProcess.execFile;
 	const children = new Set<any>();
@@ -198,7 +214,6 @@ if (!args.includes("--worker")) {
 	let rendererExtension: any;
 	let setTmp: Function | undefined;
 	const registryKey = Symbol.for("pi.filechanges.tracker");
-	const emptyRounds = Object.freeze([]);
 	const mockKey = Symbol.for("pi.filechanges.benchmark.renderer-tracker");
 	let cleanupPromise: Promise<void> | undefined;
 	function cleanup(): Promise<void> {
@@ -280,6 +295,14 @@ if (!args.includes("--worker")) {
 			kind: i % 3 === 0 ? "created" : "modified", added: i + 1, removed: i % 5,
 			binary: i % 11 === 10, updatedAt: n - i, repoState: i % 7 === 0 ? "conflicted" : "unstaged", touchedThisPrompt: i % 2 === 0 })));
 	}
+	// Path-only Round history, newest first. Newest Round number is the current roundNumber.
+	function rounds(snapshot: readonly any[]) {
+		const n = snapshot.length;
+		return Object.freeze([Math.ceil(n / 2), Math.ceil(n / 4), Math.ceil(n / 8)].map((count, i) => Object.freeze({ number: 3 - i,
+			files: Object.freeze(snapshot.slice(0, count).map((item) => Object.freeze({ path: item.path, absPath: item.absPath }))) })));
+	}
+	const roundNumber = 3;
+	const roundText = /Round 3: \d+ files?/;
 	function removeTracker() { delete (globalThis as any)[registryKey]; }
 	async function makeHarness(cwd: string, branch: any[] = []) {
 		removeTracker();
@@ -335,15 +358,17 @@ if (!args.includes("--worker")) {
 		for (const n of sizes) {
 			const ctx = context(fixture);
 			const snapshots = [items(n, fixture), items(n, fixture)];
+			const roundSnapshots = snapshots.map(rounds);
 			let snapshot = snapshots[0];
+			let roundSnapshot = roundSnapshots[0];
 			let subscriber: Function = () => {};
-			(globalThis as any)[mockKey] = { getContext: () => ctx, getChanges: () => snapshot, getRounds: () => emptyRounds, getRoundNumber: () => 0, getMode: () => "all",
+			(globalThis as any)[mockKey] = { getContext: () => ctx, getChanges: () => snapshot, getRounds: () => roundSnapshot, getRoundNumber: () => roundNumber, getMode: () => "all",
 				isWidgetSuppressed: () => false, subscribe(fn: Function) { subscriber = fn; return () => {}; } };
 			const pi = new MockPi();
 			if (rendererExtension) await rendererExtension.default(pi);
 			subscriber();
-			if (variant === "candidate" && (!(ctx.widget instanceof rendererExtension.FileChangesPanel) ||
-				typeof ctx.widget.setItems !== "function")) throw new Error("Candidate factory did not use FileChangesPanel");
+			if (variant !== "bare" && (!(ctx.widget instanceof rendererExtension.FileChangesPanel) ||
+				typeof ctx.widget.setItems !== "function")) throw new Error(`${variant} factory did not use exported FileChangesPanel`);
 			const container = new Container();
 			if (ctx.widget) container.addChild(ctx.widget);
 			if (variant !== "bare" && !ctx.widget) throw new Error(`Factory failed to create ${variant} renderer`);
@@ -352,7 +377,7 @@ if (!args.includes("--worker")) {
 				const run = (i: number) => {
 					if (scenario === "invalidated") container.invalidate();
 					if (scenario === "publish-render") {
-						snapshot = snapshots[i % snapshots.length];
+						snapshot = snapshots[i % snapshots.length]; roundSnapshot = roundSnapshots[i % snapshots.length];
 						subscriber(); container.clear(); if (ctx.widget) container.addChild(ctx.widget);
 					}
 					return render(scenario === "resize" ? widths[i % widths.length] : 80);
@@ -360,14 +385,73 @@ if (!args.includes("--worker")) {
 				for (let i = 0; i < 100; i++) run(i);
 				let output: string[] = [];
 				const row = measureSync("renderer", scenario, n, 0, iterations, () => { for (let i = 0; i < iterations; i++) output = run(i); });
-				row.lines = output.length;
+				row.lines = output.length; row.width = scenario === "resize" ? widths.join("/") : 80;
 				if (row.exec_file_calls) throw new Error("Renderer launched a subprocess");
 				if (variant !== "bare") {
-					if (!stripTerminalSequences(output.join("\n")).includes(variant === "candidate" ? "Changes:" : "Session changes")) throw new Error("Renderer snapshot was not published");
-					for (const width of widths) if (render(width).some((line: string) => visibleWidth(line) > width)) throw new Error(`Renderer exceeded width ${width}`);
+					if (!stripTerminalSequences(output.join("\n")).includes("Changes:")) throw new Error("Renderer snapshot was not published");
+					for (const width of widths) {
+						const lines = render(width);
+						if (lines.some((line: string) => visibleWidth(line) > width)) throw new Error(`Renderer exceeded width ${width}`);
+						if (width === 120 && !roundText.test(stripTerminalSequences(lines.join("\n")))) throw new Error("Round segment was not rendered at width 120");
+					}
 				}
 			}
 			await dispose(pi, ctx); delete (globalThis as any)[mockKey];
+			// List uses the exported public class directly: no tracker, Git, or file access. Bare has none.
+			if (!rendererExtension) {
+				absentComponents.push({ variant, trial, items: n, component: "FileChangesList", instantiated: false, reason: "bare installs no filechanges extension" });
+				continue;
+			}
+			if (typeof rendererExtension.FileChangesList !== "function") throw new Error(`${variant} source does not export FileChangesList`);
+			const listItems = items(n, fixture);
+			const listRounds = rounds(listItems);
+			for (const width of widths) {
+				const tui = { terminal: { rows: listTerminalRows }, renders: 0, requestRender() { this.renders++; } };
+				const make = () => new rendererExtension.FileChangesList(listItems, theme, tui, undefined, () => {}, listRounds);
+				const footer = (lines: string[]) => stripTerminalSequences(lines.join("\n")).split("\n").find((line) => /\/\d+ lines/.test(line)) ?? "";
+				const totalOf = (lines: string[]) => Number(/\/(\d+) lines/.exec(footer(lines))?.[1]);
+				const position = (lines: string[]) => stripTerminalSequences(lines.slice(1, -1).join("\n"));
+				// Probe page count and sanity-check output once, outside timing.
+				const probe = make();
+				let previous = probe.render(width);
+				const scrollLines = totalOf(previous);
+				const text = stripTerminalSequences(previous.join("\n"));
+				if (!Number.isFinite(scrollLines) || previous.length < 3 || !new RegExp(`Session (?:changes|set): ${n} files?\\b`).test(text) || !text.includes("Round 3"))
+					throw new Error(`List output failed sanity check at ${n} files, width ${width}`);
+				if (previous.some((line: string) => visibleWidth(line) > width)) throw new Error(`List exceeded width ${width}`);
+				let pages = 0;
+				for (; pages < 1000; pages++) {
+					probe.handleInput("\x1b[6~");
+					const next = probe.render(width);
+					if (position(next) === position(previous)) break;
+					previous = next;
+				}
+				if (pages >= 1000) throw new Error("List PageDown never reached the end");
+				const cyclePeriod = Math.max(1, pages * 2);
+				// Include first-open work separately: body creation, wrapping and framing
+				// are not represented by cached rendering or paging measurements.
+				const openIterations = Math.min(iterations, 100);
+				const opened = measureSync("list", `open-w${width}`, n, 0, openIterations, () => {
+					for (let i = 0; i < openIterations; i++) make().render(width);
+				});
+				opened.width = width; opened.terminal_rows = listTerminalRows; opened.scroll_lines = scrollLines;
+				if (opened.exec_file_calls) throw new Error("Opening the List launched a subprocess");
+				for (const scenario of ["cached", "page-scroll"]) {
+					const list = make();
+					const run = (i: number) => {
+						if (scenario === "page-scroll") list.handleInput(i % cyclePeriod < pages ? "\x1b[6~" : "\x1b[5~");
+						return list.render(width);
+					};
+					for (let i = 0; i < 100; i++) run(i);
+					let output: string[] = [];
+					const before = tui.renders;
+					const row = measureSync("list", `${scenario}-w${width}`, n, 0, iterations, () => { for (let i = 0; i < iterations; i++) output = run(i); });
+					row.lines = output.length; row.width = width; row.terminal_rows = listTerminalRows; row.pages = pages; row.scroll_lines = scrollLines;
+					if (row.exec_file_calls) throw new Error("List launched a subprocess");
+					if (scenario === "page-scroll" && pages > 0 && tui.renders - before < iterations) throw new Error("List PageDown/PageUp did not request renders");
+					if (output.some((line: string) => visibleWidth(line) > width)) throw new Error(`List exceeded width ${width}`);
+				}
+			}
 		}
 		// Physical width fixture, not a timing workload. Logical widget limits do not
 		// bound the old Text children's wrapped height. Include the actual factory.
@@ -377,8 +461,9 @@ if (!args.includes("--worker")) {
 				const path = `src/${"very-long-directory/".repeat(8)}module-${i}.ts`;
 				return Object.freeze({ ...item, path, absPath: join(fixture, path), absolutePath: join(fixture, path) });
 			}));
+			const longRounds = rounds(snapshot);
 			let subscriber: Function = () => {};
-			(globalThis as any)[mockKey] = { getContext: () => ctx, getChanges: () => snapshot, getRounds: () => emptyRounds, getRoundNumber: () => 0, getMode: () => "all",
+			(globalThis as any)[mockKey] = { getContext: () => ctx, getChanges: () => snapshot, getRounds: () => longRounds, getRoundNumber: () => roundNumber, getMode: () => "all",
 				isWidgetSuppressed: () => false, subscribe(fn: Function) { subscriber = fn; return () => {}; } };
 			const pi = new MockPi();
 			if (rendererExtension) await rendererExtension.default(pi);
@@ -387,12 +472,14 @@ if (!args.includes("--worker")) {
 				const output: string[] = ctx.widget?.render(width) ?? [];
 				const columns = output.map((line) => visibleWidth(line));
 				if (columns.some((columns) => columns > width)) throw new Error(`Long-path fixture exceeded width ${width}`);
-				if (variant === "candidate" && (output.length !== 1 || !stripTerminalSequences(output.join("\n")).includes("/filechanges"))) throw new Error("Candidate Panel must use exactly one physical row");
-				if (variant === "baseline" && output.length !== 8) throw new Error("Saved baseline Panel must use eight physical rows");
+				// No fixed row count is assumed. Row counts are recorded. The published baseline, like the
+				// candidate, uses one Panel row. Older multi-row Panels are not supported by this harness.
+				if (variant !== "bare" && (output.length < 1 || !stripTerminalSequences(output.join("\n")).includes("/filechanges"))) throw new Error(`${variant} Panel painted no summary row`);
+				if (variant === "baseline" && output.length !== 1) throw new Error("Published baseline Panel must use exactly one physical row");
 				if (variant === "bare" && output.length) throw new Error("Bare long-path fixture painted a Panel");
-				layoutFixtures.push({ fixture: "long-path-physical-width", variant, trial, items: snapshot.length, width,
-					physical_lines: output.length, max_columns: Math.max(0, ...columns), path_columns: visibleWidth(snapshot[0].path),
-					file_row_budget: variant === "baseline" ? 6 : 0 });
+				layoutFixtures.push({ fixture: "long-path-physical-width", variant, trial, items: snapshot.length, rounds: longRounds.length,
+					round_number: roundNumber, width, physical_lines: output.length, max_columns: Math.max(0, ...columns),
+					path_columns: visibleWidth(snapshot[0].path), round_segment_rendered: roundText.test(stripTerminalSequences(output.join("\n"))) });
 			}
 			await dispose(pi, ctx); delete (globalThis as any)[mockKey];
 		}
@@ -425,7 +512,7 @@ if (!args.includes("--worker")) {
 		for (const item of restored) await writeFile(item.absPath, changed(0));
 		h = await makeHarness(cwd, [{ type: "custom", customType: "filechanges:session-set", data: { items: restored, round: restored.map((item) => item.path), mode: "all", timestamp: 1 } }]);
 		await hook(h.pi, h.ctx, "startup-restore", restoreItems, 0, "session_start", { type: "session_start" });
-		if (extension && !h.ctx.widget?.render(80).join("\n").includes(variant === "candidate" ? "Changes:" : "Session changes")) throw new Error("Restore did not paint fixture changes");
+		if (extension && !h.ctx.widget?.render(80).join("\n").includes("Changes:")) throw new Error("Restore did not paint fixture changes");
 		for (let i = 0; i < hookIterations; i++) {
 			await hook(h.pi, h.ctx, "no-edit-prompt", restoreItems, i, "before_agent_start",
 				{ type: "before_agent_start", messageType: "user", prompt: "answer only", systemPrompt: "" });
@@ -464,7 +551,7 @@ if (!args.includes("--worker")) {
 				if (end.exec_file_calls) throw new Error(`${scenario} normal execution-end launched a subprocess after result reconciliation`);
 				if (end.widget_sets || end.render_requests || end.appended) throw new Error(`${scenario} normal execution-end duplicated a state change`);
 				await hook(h.pi, h.ctx, scenario, 1, i, "agent_settled", { type: "agent_settled" });
-				if (extension && scenario !== "bash-read-only" && !h.ctx.widget?.render(80).join("\n").includes(variant === "candidate" ? "Changes: 1 file" : "file-0.txt")) throw new Error(`${scenario} did not track the mutation`);
+				if (extension && scenario !== "bash-read-only" && !h.ctx.widget?.render(80).join("\n").includes("Changes: 1 file")) throw new Error(`${scenario} did not track the mutation`);
 				if (scenario === "bash-read-only" && h.ctx.widget) throw new Error("Read-only Bash was attributed as a change");
 				await hook(h.pi, h.ctx, "settle-clean", 1, i, "agent_settled", { type: "agent_settled" });
 			}
@@ -479,5 +566,6 @@ if (!args.includes("--worker")) {
 	}
 	console.log(JSON.stringify({ variant, trial, runtime: process.version, pi: version,
 		rss_final_bytes: process.memoryUsage().rss, max_rss_bytes: process.resourceUsage().maxRSS * 1024,
-		layout_fixtures: layoutFixtures, rows }));
+		benchmark_sha256: benchmarkSha256, source_sha256: sourceSha256, layout_fixtures: layoutFixtures,
+		absent_components: absentComponents, rows }));
 }

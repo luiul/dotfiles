@@ -25,28 +25,41 @@ class MockCtx {
   widgets: Record<string, any> = {}
   listLines: string[] = []
   listCount = 0
+  listFramed = false
   renderRequests = 0
   foregrounds: { color: string; text: string }[] = []
   boldTexts: string[] = []
   tui = { terminal: { rows: 1000 }, requestRender: () => this.renderRequests++ }
   statuses: Record<string, unknown> = {}
   notifications: string[] = []
+  backgrounds = 0
+  editorText = "draft in progress"
+  editorWrites = 0
   branchEntries: any[] = []
   ui = {
     theme: {
       colors: {},
       fg: (color: string, text: string) => { this.foregrounds.push({ color, text }); return text },
       bold: (text: string) => { this.boldTexts.push(text); return text },
+      bg: (_color: string, text: string) => { this.backgrounds++; return text },
     },
+    getEditorText: () => this.editorText,
+    setEditorText: (text: string) => { this.editorWrites++; this.editorText = text },
     setWidget: (id: string, widget: any) => { this.widgets[id] = typeof widget === "function" ? widget(this.tui, this.ui.theme) : widget },
     custom: async (factory: Function, options: any) => {
       assert.equal(this.panel(), undefined, "Panel must hide before opening the List")
       assert.equal(options?.overlay, true)
       assert.equal(options.overlayOptions.width, "100%")
+      assert.equal(options.overlayOptions.anchor, "bottom-center")
       const list = factory(this.tui, this.ui.theme, { matches: () => false }, () => {})
+      // Same shared calculation drives the component and Pi's overlay clamp, also after a resize.
+      const geometry = options.overlayOptions
+      assert.deepEqual(geometry.margin, { top: 1, right: 1, bottom: Math.min(5, this.tui.terminal.rows - 4), left: 1 })
+      assert(geometry.maxHeight >= 3 && geometry.maxHeight <= this.tui.terminal.rows)
       assert(list instanceof FileChangesList)
       this.listCount++
       this.listLines = list.render(1000)
+      this.listFramed = this.listLines[0]?.startsWith("╭") && this.listLines.at(-1)?.startsWith("╰")
     },
     setStatus: (id: string, text: unknown) => { this.statuses[id] = text },
     notify: (text: string) => { this.notifications.push(text) },
@@ -115,7 +128,7 @@ try {
   await edit(h, "a.txt", "hello\n")
   await settle(h)
   check("one-row Panel shows session and round counts, not file paths", () => {
-    assert.deepEqual(h.ctx.panel(), ["│ Changes: 1 file · Round 1: 1 file · /filechanges"])
+    assert.deepEqual(h.ctx.panel(), ["│ Changes: 1 file · +1/-0 · 1 new · Round 1: 1 file · /filechanges"])
     assert.deepEqual(h.ctx.statuses, {})
     assert.equal(h.pi.latestSessionSetEntry().items.length, 1)
   })
@@ -130,7 +143,8 @@ try {
   const detail = await open(h)
   check("List shows newest round first and separate cumulative counts", () => {
     assert(detail.indexOf("Round 2") < detail.indexOf("Round 1"))
-    assert(detail.includes("Session set (cumulative)"))
+    assert(detail.includes("Session set (cumulative)") && detail.includes("Session set: 2 files"))
+    assert(h.ctx.listFramed, "TUI List must be a bordered frame")
     assert(detail.includes("created  a.txt +1/-0") && detail.includes("created  b.txt +2/-0"))
     assert.equal(h.ctx.notifications.length, 0)
   })
@@ -342,6 +356,67 @@ try {
   historyOnly.ctx.mode = "rpc"
   await historyOnly.pi.commands.filechanges.handler("", historyOnly.ctx)
   check("RPC requested text includes historical groups without opening an overlay", () => assert(historyOnly.ctx.notifications.at(-1)?.includes("Round 1")))
+  const emptyTui = await harness(await fixture("fc-empty-"))
+  check("only plural filechanges commands are registered", () => {
+    assert.deepEqual(Object.keys(emptyTui.pi.commands).sort(), ["filechanges", "filechanges-clear"])
+  })
+  const emptyBefore = emptyTui.ctx.listCount
+  const emptyText = await open(emptyTui)
+  check("empty TUI List opens as a persistent overlay instead of a notification", () => {
+    assert.equal(emptyTui.ctx.listCount, emptyBefore + 1)
+    assert.equal(emptyTui.ctx.notifications.length, 0)
+    assert(emptyText.includes("Session set: 0 files") && emptyText.includes("No files changed this session."))
+    assert(emptyText.includes("Escape closes"))
+    assert(emptyTui.ctx.colored("accent", "Session set: 0 files") && emptyTui.ctx.colored("muted", "No files changed this session."))
+    assert.equal(emptyTui.ctx.panel(), undefined)
+  })
+  for (const [name, key] of [["Escape", "\x1b"], ["Ctrl+C", "\x03"]] as const) {
+    const dismiss = await harness(await fixture("fc-dismiss-"))
+    let closed = 0, shown = 0
+    dismiss.ctx.ui.custom = async (factory: Function) => {
+      assert.equal(dismiss.ctx.panel(), undefined, "Panel stays hidden while the empty List is open")
+      let finish!: () => void
+      const gate = new Promise<void>((resolve) => { finish = resolve })
+      const list = factory(dismiss.ctx.tui, dismiss.ctx.ui.theme, { matches: () => false }, () => { closed++; finish() })
+      shown = list.render(80).length
+      await Bun.sleep(80)
+      assert.equal(closed, 0, "empty List must not close on its own")
+      list.handleInput(key)
+      await gate
+    }
+    await dismiss.pi.commands.filechanges.handler("", dismiss.ctx)
+    check(`empty List stays open until ${name} and preserves the Editor draft`, () => {
+      assert(shown >= 3); assert.equal(closed, 1)
+      assert.equal(dismiss.ctx.notifications.length, 0)
+      assert.equal(dismiss.ctx.editorText, "draft in progress"); assert.equal(dismiss.ctx.editorWrites, 0)
+      assert.equal(dismiss.ctx.panel(), undefined)
+    })
+  }
+  const emptyRpc = await harness(await fixture("fc-empty-rpc-"))
+  emptyRpc.ctx.mode = "rpc"
+  await emptyRpc.pi.commands.filechanges.handler("", emptyRpc.ctx)
+  check("RPC empty output stays plain and opens no overlay", () => {
+    assert.equal(emptyRpc.ctx.listCount, 0)
+    assert.deepEqual(emptyRpc.ctx.notifications, ["filechanges: no files changed this session."])
+  })
+  check("RPC requested text has no terminal escapes", () => assert(!/\x1b/.test(historyOnly.ctx.notifications.join("\n"))))
+  historyOnly.ctx.mode = "print"; historyOnly.ctx.hasUI = false
+  const printed: string[] = [], log = console.log
+  console.log = (text: string) => { printed.push(text) }
+  try { await historyOnly.pi.commands.filechanges.handler("", historyOnly.ctx) } finally { console.log = log }
+  check("print output is plain, starts with Session set and keeps history", () => {
+    assert.equal(printed.length, 1); assert(!/\x1b/.test(printed[0]))
+    assert(printed[0].startsWith("Session set: 0 files") && printed[0].includes("Round 1") && printed[0].includes("Session set (cumulative)"))
+  })
+  check("panel and list never request background roles", () => assert.equal([h, emptyTui, historyOnly, colors].reduce((n, x) => n + x.ctx.backgrounds, 0), 0))
+  check("Round, Session set and Panel use approved semantic roles", () => {
+    assert(h.ctx.colored("accent", "Changes: 11 files") || h.ctx.foregrounds.some((c) => c.color === "accent" && c.text.startsWith("Changes:")))
+    assert(h.ctx.foregrounds.some((c) => c.color === "muted" && /^Round \d+: \d+ files?$/.test(c.text.trim())))
+    assert(h.ctx.colored("dim", "/filechanges"))
+    assert(h.ctx.foregrounds.some((c) => c.color === "accent" && /^Round \d+$/.test(c.text)))
+    assert(h.ctx.colored("accent", "Session set (cumulative)"))
+    assert(h.ctx.foregrounds.some((c) => c.color === "accent" && /^Session set: \d+ files?$/.test(c.text)))
+  })
   check("all default UI updates avoid automatic notifications", () => assert.equal(h.ctx.notifications.length, 0))
   console.log(`PASS ${checks} extension checks`)
 } finally {

@@ -365,5 +365,28 @@ check("paging rebuilds the viewport and keeps unchanged rows cached", cachedFram
 cachedFrame.component.invalidate()
 check("List invalidation rebuilds framed colors", cachedFrame.component.render(80) !== cachedFramePage)
 
+const copyHost = host()
+let selection = true, copies = 0
+Object.assign(copyHost.tui, {
+  hasActiveSelection: () => selection,
+  copyActiveSelectionToClipboard: async () => { copies++; return true },
+})
+copyHost.keybindings.matches = (data: string, action: string) => action === "app.message.copy" && ["\x18", "\x1b[99;9u", "custom-copy"].includes(data)
+const copyList = new FileChangesList(many, plainTheme, copyHost.tui, copyHost.keybindings, copyHost.done)
+copyList.render(80)
+for (const key of ["\x18", "\x1b[99;9u", "custom-copy"]) copyList.handleInput(key)
+check("List honors configured Ctrl+X, Cmd+C and custom copy bindings", copies === 3)
+check("copy leaves the List open and does not scroll", copyHost.state.closed === 0 && copyHost.state.renders === 0)
+selection = false
+copyList.handleInput("\x18")
+check("copy with no selection does not copy unrelated text", copies === 3 && copyHost.state.closed === 0)
+copyList.handleInput("\x03")
+check("Ctrl+C still closes the List after copy", copyHost.state.closed === 1)
+const regularCopyHost = host()
+regularCopyHost.keybindings.matches = (data: string, action: string) => data === "\x18" && action === "app.message.copy"
+const regularCopyList = new FileChangesList(many, plainTheme, regularCopyHost.tui, regularCopyHost.keybindings, regularCopyHost.done)
+try { regularCopyList.handleInput("\x18"); check("regular-mode copy without fullscreen selection APIs is harmless", true) }
+catch { check("regular-mode copy without fullscreen selection APIs is harmless", false) }
+
 console.log(failures === 0 ? `\nALL PASS (${checks} checks)` : `\n${failures} FAILURES (${checks} checks)`)
 process.exitCode = failures === 0 ? 0 : 1

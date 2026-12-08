@@ -22,6 +22,7 @@ const candidate = process.env.FC_LIVE_CANDIDATE ?? join(repo, 'pi/.pi/agent/exte
 const current = join(homedir(), 'dotfiles/pi/.pi/agent/extensions/filechanges.ts');
 const zen = join(homedir(), 'dotfiles/pi/.pi/agent/extensions/zen.ts');
 const fixture = join(repo, 'scripts/fixtures/filechanges-live.ts');
+const clipboardPreload = join(repo, 'scripts/fixtures/status-bar-clipboard.cjs');
 // Managed Pi updates can leave install/current stale. Read the active release,
 // never repair install links or change the running user's configuration.
 const versionFile = join(homedir(), '.pi/agent/install/current-version');
@@ -45,7 +46,7 @@ const suiteDeadline = Date.now() + 24 * 60_000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const hash = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
 const baselineSource = baseline ? (statSync(baseline).isDirectory() ? join(baseline, 'filechanges.ts') : baseline) : undefined;
-const sourceFiles = [candidate, current, zen, fixture, fileURLToPath(import.meta.url), cli, process.execPath,
+const sourceFiles = [candidate, current, zen, fixture, clipboardPreload, join(repo, 'rex/.config/rex/init.lua'), fileURLToPath(import.meta.url), cli, process.execPath,
   join(dirname(candidate), 'filechanges-tracker.ts'), join(dirname(current), 'filechanges-tracker.ts'),
   ...(baselineSource ? [baselineSource, join(dirname(baselineSource), 'filechanges-tracker.ts')] : [])].filter(existsSync);
 const sourceHashes = new Map(sourceFiles.map((p) => [p, hash(p)]));
@@ -213,7 +214,7 @@ function seed(dir, count = 40, { tracked = false, mixed = false } = {}) {
   writeFileSync(file, entries.map((e) => JSON.stringify(e)).join('\n') + '\n');
   return file;
 }
-async function start(label, extension, { dir, session, width = 100, height = 32, mode = 'fullscreen', withZen = true, writeLog = true, measureIdle = false, countGit = false } = {}) {
+async function start(label, extension, { dir, session, width = 100, height = 32, mode = 'fullscreen', withZen = true, writeLog = true, measureIdle = false, countGit = false, isolateClipboard = false } = {}) {
   const area = join(root, `host-${++sequence}`);
   mkdirSync(area);
   dir ??= join(area, 'files');
@@ -221,10 +222,12 @@ async function start(label, extension, { dir, session, width = 100, height = 32,
   const config = join(area, 'agent');
   mkdirSync(config);
   writeFileSync(join(config, 'settings.json'), JSON.stringify({ quietStartup: true, theme: 'dark', defaultProvider: 'ai-model-router', defaultModel: 'fixture', enableAnalytics: false, enableInstallTelemetry: false, cacheWarming: 'off', fullscreenCopyOnSelect: false, compaction: { enabled: false }, retry: { enabled: false } }));
+  if (isolateClipboard) writeFileSync(join(config, 'keybindings.json'), JSON.stringify({ 'app.message.copy': ['ctrl+x', 'super+c', 'super+shift+c'] }));
   const host = { label, mode, name: `ag-fc-${process.pid}-${sequence}`, dir, events: join(area, 'events.jsonl'), log: join(area, 'ansi.log'), area };
   const env = { HOME: area, PATH: process.env.PATH, TERM: 'xterm-256color', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8',
     PI_CODING_AGENT_DIR: config, PI_SKIP_VERSION_CHECK: '1', PI_TELEMETRY: '0', PI_OFFLINE: '1', PI_TRUE_COLOR: '1', PI_IMAGE_PROTOCOL: 'none',
     PI_PROGRAM_STATUS: '0', ...(writeLog ? { PI_TUI_WRITE_LOG: host.log } : {}), FC_LIVE_EVENTS: host.events, FC_LIVE_COUNT_GIT: countGit ? '1' : '0',
+    ...(isolateClipboard ? { SB_LIVE_EVENTS: host.events, NODE_OPTIONS: `--require ${JSON.stringify(clipboardPreload)}` } : {}),
     ...(extension ? { FC_LIVE_EXTENSION: extension } : {}) };
   const sessionArg = session ? (relative(dir, session) || session) : null;
   const args = [process.execPath, cli, '--offline', '--no-extensions', '--no-skills', '--no-prompt-templates', '--no-context-files', '--no-approve', '--no-mcp', '--no-themes', '--thinking', 'off', '--provider', 'ai-model-router', '--model', 'fixture', '--tui-mode', mode, '--use-theme', 'dark', '--session-dir', join(dir, 'sessions'),
@@ -243,7 +246,7 @@ async function start(label, extension, { dir, session, width = 100, height = 32,
     const expectedTracked = extension && session ? readFileSync(session, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line))
       .filter((entry) => entry.customType === 'filechanges:session-set').at(-1)?.data?.items?.length ?? 0 : 0;
     const first = await wait(host, (text, list) => list.some((e) => e.type === 'ready') && /fixture|FC Live Fixture/.test(text) && /%\//.test(text)
-      && (!expectedTracked || panel(text).includes(`Changes: ${expectedTracked} files`)), 'first interactive paint');
+      && (!expectedTracked || panel(text).includes(`Changes: ${expectedTracked} ${expectedTracked === 1 ? 'file' : 'files'}`)), 'first interactive paint');
     host.startupMs = Math.round(performance.now() - t0);
     const ready = events(host).find((e) => e.type === 'ready');
     if (benchmarkOnly) assert(!writeLog || benchmarkWrites, 'Main startup timings must not use write logging');
@@ -311,6 +314,46 @@ async function idle(host, label) {
   report.idle.push({ label, sliceMs: 1200, bytes: [b - a, c - b], panelTextWrites: (bytes.toString().match(/Changes:|Session changes|seed-\d+\.txt/g) ?? []).length });
   assert.deepEqual([b - a, c - b], [0, 0], 'Static fixture wrote ANSI bytes while idle');
   check(`${host.mode}: static candidate Panel writes zero bytes in two 1.2-second idle slices`);
+}
+async function runCopy() {
+  const dir = join(root, 'copy-files');
+  mkdirSync(dir);
+  const session = seed(dir, 1);
+  const host = await start('copy-list', candidate, { dir, session, isolateClipboard: true });
+  try {
+    await command(host, '/filechanges');
+    let screen = await wait(host, (text) => listBody(text).includes('seed-01.txt'), 'copy List');
+    assert(events(host).some((event) => event.type === 'clipboard-preload'), 'Private clipboard guard must load first');
+    driver.key(host, 'ctrl+x');
+    await sleep(150);
+    assert(!events(host).some((event) => event.type === 'clipboard'), 'No selection must not copy the previous reply');
+    const rexConfig = join(repo, 'rex/.config/rex/init.lua');
+    writeFileSync(join(driver.root, 'init.lua'), readFileSync(rexConfig));
+    const reload = driver.api('server.config_reload', {});
+    assert.equal(Object.keys(reload.diagnostics ?? {}).length, 0, 'Private Rex config reload');
+    for (const [name, copyKey] of [['Rex copy action', 'rex'], ['direct Cmd+C', 'super+c']]) {
+      const lines = screen.split('\n');
+      const row = lines.findIndex((line) => line.includes('created') && line.includes('seed-01.txt'));
+      assert(row >= 0, 'Copy target must be inside the List');
+      const col = lines[row].indexOf('seed-01.txt') + 1;
+      const before = events(host).filter((event) => event.type === 'clipboard').length;
+      input(host, `\x1b[<0;${col};${row + 1}M\x1b[<32;${col + 11};${row + 1}M\x1b[<0;${col + 11};${row + 1}m`);
+      await sleep(150);
+      assert.equal(events(host).filter((event) => event.type === 'clipboard').length, before, 'Mouse release must not enable copy-on-select');
+      if (copyKey === 'rex') {
+        const action = driver.api('client.action', { action: 'copy_selection', session_id: host.sessionId, block_id: host.blockId });
+        assert.deepEqual(action.client_actions, [{ action: 'pane.send_key', args: { key: 'ctrl+x' } }]);
+        driver.key(host, action.client_actions[0].args.key);
+      } else input(host, '\x1b[99;9u');
+      screen = await wait(host, (_text, records) => records.filter((event) => event.type === 'clipboard').length > before, name);
+      assert.equal(events(host).filter((event) => event.type === 'clipboard').at(-1).text, 'seed-01.txt', 'Copy selected filename, not a reply or frame');
+      assert(screen.includes('Escape closes'), 'Copy must keep the List open');
+      assert(!events(host).some((event) => event.type === 'clipboard-blocked'), 'Never use desktop or terminal clipboard fallbacks');
+      check(`${name} copies selected List text through Pi's clipboard path`);
+    }
+    key(host, 'Escape');
+    await wait(host, (text) => panel(text).includes('1 file') && !text.includes('Escape closes'), 'copy List closes');
+  } finally { await stop(host); }
 }
 async function runEmpty(mode) {
   const host = await start('empty-list', candidate, { mode });
@@ -618,6 +661,7 @@ try {
   driver = await RexTestDriver.start({ deadlineMs: Math.max(1000, suiteDeadline - Date.now()) });
   report.measurement.privateServerRegistrationMs = Math.round(performance.now() - registrationStart);
   if (!benchmarkOnly) {
+    await scenario('fullscreen selection copy', runCopy);
     for (const mode of ['fullscreen', 'regular']) await scenario(`${mode}: persistent empty List`, () => runEmpty(mode));
     await scenario('prompt lifecycle, resume, reload and Clear', runBehavior);
     for (const mode of ['fullscreen', 'regular']) await scenario(`${mode}: List, draft, resize and theme`, () => runList(mode));

@@ -99,6 +99,9 @@ Kind and counts use semantic Pi colors. Repo state remains quiet metadata, with 
 The top border uses `Session set` in accent. Round headings use accent for `Round N` and muted for the file count. The `Session set (cumulative)` heading uses accent.
 Historical paths use the neutral text role, with no current kind, count or Repo state colors.
 The empty message uses muted. The List never sets a background.
+In fullscreen mode, select text with the mouse, then use the configured copy key (Cmd+C in Rex).
+The List copies that selection through Pi's clipboard path and stays open. With no selection it copies nothing.
+Copy-on-select stays controlled by the existing Pi setting. A selection spanning borders copies those visible characters too.
 
 ## Commands
 

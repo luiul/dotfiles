@@ -228,6 +228,12 @@ export class FileChangesList {
 	handleInput(data: string): void {
 		const match = (action: string, key: KeyId) => this.keybindings?.matches(data, action) || matchesKey(data, key);
 		if (match("tui.select.cancel", "escape") || matchesKey(data, "ctrl+c")) { this.done(); return; }
+		// Focused overlays bypass the editor's copy action. Reuse Pi's selection
+		// clipboard path so Rex's Ctrl+X and configured Cmd+C bindings still work.
+		if (this.keybindings?.matches(data, "app.message.copy")) {
+			if (this.tui.hasActiveSelection?.()) void this.tui.copyActiveSelectionToClipboard();
+			return;
+		}
 		if (match("tui.select.up", "up")) this.scroll.scrollBy(-1);
 		else if (match("tui.select.down", "down")) this.scroll.scrollBy(1);
 		else if (match("tui.select.pageUp", "pageUp")) this.scroll.scrollBy(-this.scroll.viewportHeight);

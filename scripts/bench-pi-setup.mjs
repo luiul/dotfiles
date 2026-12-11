@@ -20,7 +20,7 @@ const mode = arg('--mode') || 'rpc';
 const smoke = process.argv.includes('--smoke');
 assert(['rpc', 'tui'].includes(mode));
 const version = readFileSync(join(homedir(), '.pi/agent/install/current-version'), 'utf8').trim();
-assert.equal(version, '1.8.0', 'Reverify the fixture before testing another Pi release');
+assert.equal(version, '1.9.1', 'Reverify the fixture before testing another Pi release');
 const cli = join(homedir(), '.pi/agent/install/releases', version, 'node_modules/@earendil-works/pi-coding-agent/dist/cli.js');
 const contextMode = join(homedir(), '.pi/agent/npm/node_modules/context-mode');
 const root = mkdtempSync(join(tmpdir(), 'pi-setup-bench-'));
@@ -71,7 +71,7 @@ async function trial(variant, round) {
   const home = join(root, variant + '-' + round), agent = join(home, '.pi/agent');
   mkdirSync(join(agent, 'npm/node_modules'), { recursive: true });
   symlinkSync(contextMode, join(agent, 'npm/node_modules/context-mode'));
-  writeFileSync(join(agent, 'settings.json'), JSON.stringify({ packages: [], theme: 'dark', quietStartup: true, outputPad: 0, tuiMode: 'fullscreen', fullscreenCopyOnSelect: false, markdown: { codeBlockIndent: '' }, cacheWarming: 'off', enableAnalytics: false, enableInstallTelemetry: false, defaultProjectTrust: 'never', compaction: { enabled: false }, retry: { enabled: false } }));
+  writeFileSync(join(agent, 'settings.json'), JSON.stringify({ packages: [], theme: 'dark', quietStartup: true, radiusIntroShown: true, outputPad: 0, tuiMode: 'fullscreen', fullscreenCopyOnSelect: false, markdown: { codeBlockIndent: '' }, cacheWarming: 'off', enableAnalytics: false, enableInstallTelemetry: false, defaultProjectTrust: 'never', compaction: { enabled: false }, retry: { enabled: false } }));
   const eventsPath = join(home, 'events.jsonl');
   const cwd = join(root, 'project'); mkdirSync(cwd, { recursive: true });
   const source = variant === 'baseline' ? baseline : repo;

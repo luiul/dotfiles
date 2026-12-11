@@ -88,7 +88,7 @@ test('patch is version-pinned, idempotent and reversible', () => {
   assert.deepEqual(Object.fromEntries(Object.keys(snapshot).map(name => [name, sha(fs.readFileSync(path.join(pkg, name)))])), snapshot);
   const metadata = read(path.join(pkg, 'package.json'));
   try {
-    for (const version of ['1.8.1', '1.9.0']) {
+    for (const version of ['1.9.0', '1.9.2']) {
       json(path.join(pkg, 'package.json'), { name: '@earendil-works/pi-coding-agent', version });
       assert.throws(() => patch({ pkg, launcher, mode: 'apply' }), /Unreviewed Pi version/);
       assert.deepEqual(Object.fromEntries(Object.keys(snapshot).map(name => [name, sha(fs.readFileSync(path.join(pkg, name)))])), snapshot);
@@ -203,7 +203,7 @@ test('cached, configured and ambient-auth providers cannot return on refresh', a
 });
 
 test('config, native, legacy and virtual registrations cannot restore excluded providers', async () => {
-  for (const id of ['amazon-bedrock', 'excluded-custom', 'llama.cpp']) {
+  for (const id of ['amazon-bedrock', 'excluded-custom', 'llama.cpp', 'google-ai-ultra', 'radius']) {
     runtime.registerNativeProvider({ id });
     runtime.registerProvider(id, { apiKey: 'fixture', models: [model] });
     runtime.registerVirtualModel({ provider: id, id: 'virtual' });
@@ -346,7 +346,7 @@ test('private Rex exercises both picker scopes, selection, resize and exit', { t
   const stateFile = path.join(root, 'terminal-state.json');
   fs.writeFileSync(fixture, `import {writeFileSync} from 'node:fs'; export default function(pi) { for(const [provider, model] of ${JSON.stringify([['ai-model-router', model], ['google-vertex', vertex]])}) pi.registerProvider(provider, {api:'openai-completions',baseUrl:'http://fixture.invalid',apiKey:'fixture',models:[model]}); pi.registerCommand('fixture-state',{handler:(_args,ctx)=>writeFileSync(${JSON.stringify(stateFile)},JSON.stringify({provider:ctx.model.provider,id:ctx.model.id}))}); }`);
   const settings = read(path.join(agentDir, 'settings.json'));
-  json(path.join(agentDir, 'settings.json'), { defaultProvider: 'ai-model-router', defaultModel: model.id, enabledModels: ['ai-model-router/' + model.id], quietStartup: true, cacheWarming: 'off', theme: 'dark' });
+  json(path.join(agentDir, 'settings.json'), { defaultProvider: 'ai-model-router', defaultModel: model.id, enabledModels: ['ai-model-router/' + model.id], quietStartup: true, radiusIntroShown: true, cacheWarming: 'off', theme: 'dark' });
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   let capture = () => '';
   async function wait(fn) {

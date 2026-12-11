@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Installed Hermes review regression checks for supported Pi releases, including 1.8.0.
+/** Installed Hermes review regression checks for supported Pi releases, including 1.9.1.
  * Run: node scripts/test-hermes-review.mjs
  * Uses only a loopback OpenAI SSE fixture. No live credentials or memory stores.
  * Requires an installed supported Pi release and pi-hermes-memory with dependency seams.
@@ -92,7 +92,7 @@ async function supervise() {
   for (const path of [candidatePath, join(runtime, 'dist/cli.js'), join(hermes, 'src/handlers/background-review.ts')]) {
     assert(existsSync(path), `Missing dependency: ${path}. Install a supported Pi release and Hermes with review seams before running.`);
   }
-  assert(['1.4.0', '1.5.0', '1.5.1', '1.6.0', '1.8.0'].includes(JSON.parse(readFileSync(join(runtime, 'package.json'))).version), 'Unsupported Pi fixture API');
+  assert(['1.4.0', '1.5.0', '1.5.1', '1.6.0', '1.8.0', '1.9.1'].includes(JSON.parse(readFileSync(join(runtime, 'package.json'))).version), 'Unsupported Pi fixture API');
   const before = readFileSync(candidatePath);
   const root = mkdtempSync(join(tmpdir(), 'hermes-review-test-'));
   assert.equal(statSync(root).mode & 0o777, 0o700, 'Temporary root must be private');

@@ -55,7 +55,7 @@ The live test starts a separate real Pi TUI with a stripped environment and priv
 
 `pi/.pi/agent/hermes-memory-config.json` uses direct completion through `ai-model-router/zai-org/GLM-5.3-Flash`, with `ai-model-router/gpt-6-luna` as its model fallback. Thinking stays off. This replaces the invalid review model with cheaper models tested on preference, correction, project-lesson, no-op, and longer-context reviews. Hermes tries the model fallback before its subprocess fallback on direct transport errors. Retention, integrity-check settings, and the trusted auth extension remain unchanged.
 
-Verify model calls through their completed assistant response and memory writes. A zero CLI exit code alone does not prove provider success. Test fixtures use private memory stores and a loopback provider, never the live database. The review harness selects the enabled local Hermes package from live settings, rather than inactive npm Hermes. Use `HERMES_TEST_PACKAGE=/absolute/package/path` for an explicit package override. Pi 1.8.0 is verified by this harness; unreviewed runtime versions remain blocked.
+Verify model calls through their completed assistant response and memory writes. A zero CLI exit code alone does not prove provider success. Test fixtures use private memory stores and a loopback provider, never the live database. The review harness selects the enabled local Hermes package from live settings, rather than inactive npm Hermes. Use `HERMES_TEST_PACKAGE=/absolute/package/path` for an explicit package override. Pi 1.9.1 is verified by this harness; unreviewed runtime versions remain blocked.
 
 ```sh
 node scripts/test-hermes-review.mjs
@@ -192,7 +192,7 @@ The E2E asserts: compact start (success one line with suffix, failure one line w
 
 This is a small adaptation of [pi-markdown-blocks](https://github.com/FasalZein/pi-markdown-blocks/tree/2403950d2916c67559f108f3cc11770123d4bb59), with its MIT notice in `code-blocks/LICENSE`. The extra parser dependency, custom shell highlighter, environment settings, automatic block scans, and picker shortcut are removed. No workers, timers, network requests, or runtime dependencies are added.
 
-- Pi has no public code-token frame hook. The private boundary is isolated and enabled only for verified Pi 1.5.1, 1.6.0, 1.7.0, and 1.8.0. Other versions warn and retain native rendering.
+- Pi has no public code-token frame hook. The private boundary is isolated and enabled only for verified Pi 1.5.1, 1.6.0, 1.7.0, 1.8.0, and 1.9.1. Other versions warn and retain native rendering.
 - The public assistant-only Markdown transformer sets render scope without parsing or changing text. Native Mermaid runs first, so rendered diagrams never enter the code-frame hook.
 - Very narrow and indented blocks keep native rendering. Source control sequences are stripped from framed display before trusted syntax colors are added.
 - `/copyblock [number]` copies original fenced source from the latest reply, without visual wrapping or frame characters. Block parsing happens only when requested. Terminal text selection still copies display rows, so use this command for long executable lines.

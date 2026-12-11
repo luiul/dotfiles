@@ -67,7 +67,7 @@ async function start(variant, mode, trial) {
   mkdirSync(config, { recursive: true }); mkdirSync(cwd);
   // Zen saves its toggle under HOME, independently of PI_CODING_AGENT_DIR.
   mkdirSync(join(area, '.pi/agent'), { recursive: true });
-  writeFileSync(join(config, 'settings.json'), JSON.stringify({ theme: 'dark', outputPad: 0, markdown: { codeBlockIndent: '' }, quietStartup: true, tuiMode: mode, fullscreenCopyOnSelect: false, enableAnalytics: false, enableInstallTelemetry: false, cacheWarming: 'off', compaction: { enabled: false } }));
+  writeFileSync(join(config, 'settings.json'), JSON.stringify({ theme: 'dark', outputPad: 0, markdown: { codeBlockIndent: '' }, quietStartup: true, radiusIntroShown: true, tuiMode: mode, fullscreenCopyOnSelect: false, enableAnalytics: false, enableInstallTelemetry: false, cacheWarming: 'off', compaction: { enabled: false } }));
   const host = { name: `ag-codeblocks-${process.pid}-${variant}-${mode}-${trial}`, area, events: join(area, 'events.jsonl'), log: join(area, 'ansi.log'), variant, mode };
   const preload = join(repo, 'scripts/fixtures/status-bar-clipboard.cjs');
   const env = { HOME: area, PATH: process.env.PATH, TERM: 'xterm-256color', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8', PI_CODING_AGENT_DIR: config, PI_SKIP_VERSION_CHECK: '1', PI_OFFLINE: '1', PI_TRUE_COLOR: '1', PI_IMAGE_PROTOCOL: 'none', PI_PROGRAM_STATUS: '0', PI_TUI_WRITE_LOG: host.log, SB_LIVE_EVENTS: host.events, NODE_OPTIONS: `--require ${JSON.stringify(preload)}` };

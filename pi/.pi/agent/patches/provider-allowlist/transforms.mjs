@@ -1,5 +1,5 @@
-// Reviewed against Pi 1.8.0. Patch both the SDK modules and the shipped CLI/RPC chunks.
-export const VERSION = '1.8.0';
+// Reviewed against Pi 1.9.1. Patch both the SDK modules and the shipped CLI/RPC chunks.
+export const VERSION = '1.9.1';
 export const PROVIDERS = ['ai-model-router', 'google-vertex'];
 const allowed = 'new Set(["ai-model-router", "google-vertex"])';
 const check = id => `if (!${allowed}.has(${id})) throw new Error("Provider is not supported by this setup: " + ${id});`;
@@ -9,7 +9,7 @@ const skip = id => `if (!${allowed}.has(${id})) return;`;
 const compactSkip = id => `if(!new Set(["ai-model-router","google-vertex"]).has(${id}))return;`;
 export const replacements = {
   'dist/core/model-runtime.js': [
-    ['builtinProviderCatalog.builtinProviders().map((provider) => {', `builtinProviderCatalog.builtinProviders().filter((provider) => ${allowed}.has(provider.id)).map((provider) => {`],
+    ['        const providers = [\n            ...builtinProviderCatalog.builtinProviders(),\n            builtinProviderCatalog.googleAiUltraProvider(PI_GOOGLE_AI_ULTRA_CLIENT),\n        ].map((provider) => {', `        const providers = [\n            ...builtinProviderCatalog.builtinProviders(),\n            builtinProviderCatalog.googleAiUltraProvider(PI_GOOGLE_AI_ULTRA_CLIENT),\n        ].filter((provider) => ${allowed}.has(provider.id)).map((provider) => {`],
     ['    recomposeProvider(providerId) {\n', `    recomposeProvider(providerId) {\n        // Apply before composition, auth and refresh. Config, cache and extensions cannot restore excluded providers.\n        if (!${allowed}.has(providerId)) {\n            this.models.deleteProvider(providerId);\n            return undefined;\n        }\n`],
     ['    registerNativeProvider(provider) {\n', `    registerNativeProvider(provider) {\n        ${skip('provider.id')}\n`],
     ['    registerProvider(providerId, config) {\n', `    registerProvider(providerId, config) {\n        ${skip('providerId')}\n`],
@@ -25,14 +25,14 @@ export const replacements = {
   'dist/core/sdk.js': [
     ['export async function createAgentSession(options = {}) {\n', `export async function createAgentSession(options = {}) {\n    if (options.model) { ${check('options.model.provider')} }\n`],
   ],
-  'dist/bundle/chunks/chunk-6FED4JSS.js': [
-    ['providers=builtinProviders().map(', 'providers=builtinProviders().filter(provider=>new Set(["ai-model-router","google-vertex"]).has(provider.id)).map('],
+  'dist/bundle/chunks/chunk-IWFDX2ZF.js': [
+    ['providers=[...builtinProviders(),googleAiUltraProvider(PI_GOOGLE_AI_ULTRA_CLIENT)].map(', 'providers=[...builtinProviders(),googleAiUltraProvider(PI_GOOGLE_AI_ULTRA_CLIENT)].filter(provider=>new Set(["ai-model-router","google-vertex"]).has(provider.id)).map('],
     ['recomposeProvider(providerId){let provider=', 'recomposeProvider(providerId){if(!new Set(["ai-model-router","google-vertex"]).has(providerId)){this.models.deleteProvider(providerId);return}let provider='],
     ['registerNativeProvider(provider){', `registerNativeProvider(provider){${compactSkip('provider.id')}`],
     ['registerProvider(providerId,config){', `registerProvider(providerId,config){${compactSkip('providerId')}`],
     ['registerVirtualModel(definition){', `registerVirtualModel(definition){${compactSkip('definition.provider')}`],
   ],
-  'dist/bundle/chunks/chunk-F5RK6SS3.js': [
+  'dist/bundle/chunks/chunk-6RC3ZVZ7.js': [
     ['this._scopedModels=config.scopedModels??[]', 'this._scopedModels=(config.scopedModels??[]).filter(({model})=>new Set(["ai-model-router","google-vertex"]).has(model.provider))'],
     ['this._scopedModels=scopedModels}', 'this._scopedModels=scopedModels.filter(({model})=>new Set(["ai-model-router","google-vertex"]).has(model.provider))}'],
     ['this.scopedModels=scopedModels,', 'this.scopedModels=scopedModels.filter(({model})=>new Set(["ai-model-router","google-vertex"]).has(model.provider)),'],

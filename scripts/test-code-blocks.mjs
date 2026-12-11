@@ -9,13 +9,13 @@ const pass = text => { checks++; console.log('PASS ' + text); };
 const plain = lines => lines.map(strip).map(line => line.trimEnd()).join('\n');
 const before = tui.Markdown.prototype.render;
 const beforeToken = tui.Markdown.prototype.renderToken;
-for (const version of ['future', '1.7.1', '1.8.1', '1.9.0']) {
+for (const version of ['future', '1.7.1', '1.8.1', '1.9.0', '1.9.2', '1.10.0']) {
   assert(candidate.installCodeFrames(version).reason);
   assert.equal(tui.Markdown.prototype.render, before);
   assert.equal(tui.Markdown.prototype.renderToken, beforeToken);
 }
 pass('Unsupported Pi versions leave native Markdown untouched');
-for (const version of ['1.5.1', '1.6.0', '1.7.0', '1.8.0']) {
+for (const version of ['1.5.1', '1.6.0', '1.7.0', '1.8.0', '1.9.1']) {
   const supported = candidate.installCodeFrames(version);
   try { assert(supported.patch, `Pi ${version} must enable code frames`); }
   finally { supported.dispose(); }

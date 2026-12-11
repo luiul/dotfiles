@@ -1,30 +1,30 @@
 {
-  "version": "1.8.0",
+  "version": "1.9.1",
   "providers": ["ai-model-router", "google-vertex"],
   "files": {
     "dist/core/model-runtime.js": {
-      "original": "0f05531e14ed5309b109a63256e9c9a9a4068d6921cb372b7c8375a93414be58",
-      "patched": "90b11151cdc95611814f0a6c186068faffdef1d3abc46a553654d80e2025192d"
+      "original": "e1fda34a4e82e1062442b7bda82d8cf7d443cbf4a8a05d5d7a1b7bfa3111f0f5",
+      "patched": "414b8c85be99906bd504964f5a9d9b2ce214d3b3a8a556ae253544dbd6855a67"
     },
     "dist/core/agent-session.js": {
-      "original": "6ded6b225eaf0d9e4c33b8df2e7828f62cee45e13f6dee2ea370ef77fee64584",
-      "patched": "addfdba95acd968de68725ab98219d55923a7589a27555acb7dd1cf5e0f2bb0b"
+      "original": "9a303869d8da735510b70b1ea4cc47748cc4d0fb124c2d9d3736fe642bd00306",
+      "patched": "b7ea5fdaa85e39c4a9a6d003b3f75438e98e1644499b0471f9ca16dcd74df16c"
     },
     "dist/modes/interactive/components/model-selector.js": {
-      "original": "540e1aa66416ad2677977f061c4dc96fe6a42f0cdc364d559c0695080abaae56",
-      "patched": "5ba2fd643f17ca52fc9d90022118da1dd935d4452b6204cb3902b01793555280"
+      "original": "f2deb8dd51525d6093f55d79f54d1e0d57c8019f336475ff4feb51b13819a59e",
+      "patched": "10eca5611d57c0394454164a7193e0ca585d73241334d451b4aa6b2f629465cf"
     },
     "dist/core/sdk.js": {
       "original": "3a7c93000e0f84b4e6c8460dfdc3aab0f823bd6490cc1cf36183e5677feffb18",
       "patched": "aaa64c3589fa91e9b076fc668012742da23d01da2a56e3b21cd8d3fd52a5abc8"
     },
-    "dist/bundle/chunks/chunk-6FED4JSS.js": {
-      "original": "d3af659f79e669887589c1d974f89fbb1f754795f1dfd45c7b6f21298d6b05c4",
-      "patched": "9ec8808fe390f48d1de3bb1c4ef99c6f73cdb923fe2651e7fdb80bc542f21633"
+    "dist/bundle/chunks/chunk-IWFDX2ZF.js": {
+      "original": "08c705bf70491ac8f3dccc0212837a7feaa7616dd1deed8a7f59daccb330a76b",
+      "patched": "d5d1a171bbaf8b911ef553fc8823f43fdce13b5f0b562c3b2c79aa4be7faa76c"
     },
-    "dist/bundle/chunks/chunk-F5RK6SS3.js": {
-      "original": "4120cb71e00fc51c29cadc41933984f8db9b524c87e21954d5d27c9d01f494b0",
-      "patched": "99b4b6ee599af39b187bceaabf74271fff4bbf099bc549262aeb40f9234da96d"
+    "dist/bundle/chunks/chunk-6RC3ZVZ7.js": {
+      "original": "51015c8db0fa74b173978caa82180ee18dd8a94d4f36014578b80c74e175d3d4",
+      "patched": "211fb1c0908f270a948b9da39f9f89db3b220242f87cdec45d4c1e1cc557de40"
     }
   },
   "launcher": {

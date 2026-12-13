@@ -77,3 +77,21 @@ Measured on this Mac against baseline `6a990e2`. Values are medians unless noted
 | `piw` wrapper, backend removed | 5.5 µs | 8.5 µs | 9 batches of 2000 |
 
 Direct VS Code dispatch measured 1160.7 ms. One cold isolated folder-ready sample measured 1492.3 ms. There is no clear VS Code speed improvement. The private Pi backend adds about 3 µs of shell overhead, while the real app-state check is about 56 ms faster. Fake Pi readiness has overlapping ranges, so do not treat its median change as a stable speedup.
+
+## `vpn-fix` (Zscaler ZPA recovery)
+
+`vpn-fix` in `zsh/.zsh_config/funcs_vpn.zsh` checks and recovers Zscaler Client Connector ZPA when its 12-hour certificate expires or when `ZSATray` / `ZSATunnel` gets wedged (`ERROR 42046` or the `RETRY` startup race that drops `updateConfigAtZTunnel`).
+
+```sh
+vpn-fix             # Check awdl0, ensure ZSATunnel is ready, register cleanly (restarts Tray if wedged)
+vpn-fix --status    # Read-only check: awdl0, ZSATunnel auth/broker state, and internal ZPA probe
+vpn-fix --restart   # Force a clean com.zscaler.tray kickstart, wait for ZSATunnel readiness, then register
+vpn-fix --force     # Re-run registration even if ZPA already reports connected
+```
+
+Verify with isolated fixtures (never opens Zscaler or changes live state):
+
+```sh
+/bin/zsh scripts/test-vpn-fix.zsh
+/bin/zsh -n zsh/.zsh_config/funcs_vpn.zsh
+```

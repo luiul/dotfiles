@@ -27,7 +27,7 @@ _vpn_fix_tray_log() {
 _vpn_fix_tunnel_state() {
 	local tlog=$1
 	[[ -r $tlog ]] || return 1
-	command tail -n 160 -- "$tlog" 2>/dev/null | command awk '
+	command tail -n 500 -- "$tlog" 2>/dev/null | command awk '
 		/authstate =/ { gsub(/[^0-9]/, "", $NF); auth = $NF }
 		/zpn =/ { gsub(/[^0-9]/, "", $NF); zpn = $NF }
 		/brokerip =/ {

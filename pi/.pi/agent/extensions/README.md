@@ -211,9 +211,9 @@ The live harness uses isolated settings, a local streaming provider, a bounded p
 
 Private Rex captures are not a deployment check. Load the source with `-e` in an isolated review host before updating the live Stow deployment checkout.
 
-## Reported closing safety
+## Reported closing safety and wrap-up card
 
-`close-status.ts` adds `/close-status` and a persistent footer label for the current Pi TUI session. It reads three plain fields from the existing final reply, without a second model call:
+`close-status.ts` adds `/close-status`, a persistent footer label, and a bordered trailing wrap-up card for the current Pi TUI session. It reads three plain fields from the existing final reply, without a second model call:
 
 ```text
 safe_to_close: yes
@@ -226,7 +226,7 @@ The fields must form the final three lines, in this order, outside quotes or cod
 - `yes` means the agent reports no forgotten session-owned work or unresolved decision. Explicit preserved deferrals and handoffs can be safe, even when the broader task remains incomplete.
 - Pending answers, approval, publication, requested checks or deployment, and owned background work normally mean `no`. Published work is not done while its required live main checkout remains unsynced, unless the user explicitly defers sync or requests remote-only publication. Unrelated changes do not block closure.
 - Closing never authorizes publication, deployment, or worktree removal. Remote publication and preservation evidence still need the normal checks.
-- The conversation shows one neutral bold `Reported:` verdict with a plain reason. It records what that message claims, not the current settled state. `Next:` appears only when the action is not `none`. Syntax-heavy values use inline code to preserve literal brackets, dollars, and Markdown. Pi's native Markdown transformer changes display only, skips streaming updates, and leaves the original report in session files, copies, and model context. Other prose and quoted or fenced examples stay unchanged.
+- The conversation shows one bordered card (`╭─ Wrap-up ─╮` with trailing wrap-up sections, or `╭─ Closing ─╮` for closing fields alone). It leaves all earlier body prose, headings, lists, tables, and code blocks untouched. Inside the card, `Reported: ... · <reason>` stays neutral. `Next:` renders in `mdLink` blue when `next_action` is not `none`. The card drops single-item `Next steps` lists that match `next_action`. Widths below 24 columns fall back to unboxed Markdown. The transformer skips streaming updates and memoizes by `(markdown, availableWidth, theme.colors)`. Session files, copies, and model context keep original Markdown.
 - The footer shows bold `SAFE TO CLOSE`, `KEEP OPEN`, or `NOT CHECKED` in matching theme colors after settlement. While Pi works, the existing timer takes the same runtime slot. Without the custom footer, the label shows `WORKING`. Narrow layouts use `CLOSE: YES`, `KEEP OPEN`, or `CLOSE: ?`. Words carry the meaning without color. `/close-status` explains the report and its limits.
 - `/close-status` opens a keyboard-scrollable local report with reason, next action, source model/message, report time, monitoring limits, and a worktree reminder. Enter or Escape closes it. The command makes no model request and grants no approval.
 - A new prompt or Pi bang command clears the old report. Selected-branch metadata restores on resume, fork, reload, tree navigation, and compaction. A final assistant message alone is not a settled report. Reports from the earlier policy show unknown after this update until a new turn settles.

@@ -5,6 +5,21 @@ import closeStatus, { CLOSE_GUIDANCE, formatCloseReport, parseCloseReport, resto
 import { getMarkdownTheme, initTheme } from "@earendil-works/pi-coding-agent";
 import { Markdown } from "@earendil-works/pi-tui";
 
+const sgrColors: Record<string, string> = {
+	accent: "\x1b[38;2;167;152;215m",
+	borderMuted: "\x1b[38;2;120;126;138m",
+	syntaxVariable: "\x1b[38;2;93;179;186m",
+	mdCode: "\x1b[38;2;167;152;215m",
+	mdLink: "\x1b[38;2;105;173;208m",
+	muted: "\x1b[38;2;157;165;169m",
+	text: "\x1b[38;2;222;224;225m",
+};
+const activeTheme = {
+	colors: sgrColors,
+	fg: (color: string, text: string) => `${sgrColors[color] ?? ""}${text}\x1b[39m`,
+	bold: (text: string) => `\x1b[1m${text}\x1b[22m`,
+} as any;
+
 let checks = 0;
 function check(name: string, fn: () => void) { fn(); checks++; console.log(`ok ${name}`); }
 const suffix = (value = "yes", reason = "Research delivered.", action = "none") => `safe_to_close: ${value}\nclose_reason: ${reason}\nnext_action: ${action}`;
@@ -115,16 +130,19 @@ check("legacy heading without blank line matches screenshot", () => {
 	const text = `Test received.\n\n**SAFE TO CLOSE (reported)**\n${suffix()}`;
 	assert.equal(parseCloseReport(text)?.safe_to_close, "yes");
 	const rendered = formatCloseReport(text);
-	assert.match(rendered, /\*\*Reported: Safe to close\*\*/);
+	assert.match(rendered, /╭─ Closing/);
+	assert.match(rendered, /Reported: Safe to close/);
 	assert.doesNotMatch(rendered, /safe_to_close:|next_action:|close_reason:/);
 	assert.equal(formatCloseReport(`> ${text.replaceAll("\n", "\n> ")}`), `> ${text.replaceAll("\n", "\n> ")}`);
 });
 for (const [value, label] of [["yes", "Safe to close (reported)"], ["no", "Keep open"], ["unknown", "Not checked"]]) {
-	check(`display ${value} hides machine fields and keeps a neutral reported verdict`, () => {
+	check(`display ${value} hides machine fields and keeps a neutral reported card`, () => {
 		const rendered = formatCloseReport(suffix(value, "Plain reason.", value === "no" ? "Review [the diff]." : "none"));
-		assert(rendered.includes(`**Reported: ${label.replace(" (reported)", "")}**`));
+		assert.match(rendered, /╭─ Closing/);
+		assert(rendered.includes(`│ Reported: ${label.replace(" (reported)", "")} · Plain reason.`));
+		assert.match(rendered, /╰─ agent-reported · \/close-status/);
 		assert.doesNotMatch(rendered, /safe_to_close:|close_reason:|next_action:/);
-		assert.equal(rendered.includes("**Next:**"), value === "no");
+		assert.equal(rendered.includes("Next: Review [the diff]."), value === "no");
 	});
 	check(`legacy ${value} heading needs blank separation from prior prose`, () => {
 		assert.equal(parseCloseReport(`> Example\n**${label}**\n${suffix(value)}`), undefined);
@@ -134,20 +152,24 @@ for (const [value, label] of [["yes", "Safe to close (reported)"], ["no", "Keep 
 check("mismatched legacy heading fails closed", () => assert.equal(parseCloseReport(`**Keep open**\n${suffix()}`), undefined));
 check("stream bypass and assistant-only scope", () => {
 	assert.deepEqual(h.transformerOptions, { messageTypes: ["assistant"] });
-	assert.equal(h.transformer(suffix(), { isStreaming: true }), suffix());
-	assert.doesNotMatch(h.transformer(suffix(), { isStreaming: false }), /safe_to_close:/);
+	assert.equal(h.transformer(suffix(), { isStreaming: true, availableWidth: 80 }), suffix());
+	assert.doesNotMatch(h.transformer(suffix(), { isStreaming: false, availableWidth: 80 }), /safe_to_close:/);
 });
 check("display formatter preserves examples and literal values in native Markdown", () => {
 	assert.equal(formatCloseReport("Normal reply."), "Normal reply.");
 	for (const text of invalid) assert.equal(formatCloseReport(text), text);
 	initTheme("dark");
-	const theme = getMarkdownTheme();
+	const mdTheme = getMarkdownTheme();
 	const strip = (text: string) => text.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, "");
 	for (const value of ["Review [the diff].", "Review (path).", "A [x] B", "http://example.com", "$x^2$", "Use `diff` and **bold**.", "![image](url)", "\\[x\\]", "<img> & text", "# heading"]) {
 		const raw = suffix("no", value, value);
-		const rendered = new Markdown(formatCloseReport(raw), 0, 0, theme).render(120).map(strip).join("\n");
+		const lines = new Markdown(formatCloseReport(raw, activeTheme, 120), 0, 0, mdTheme).render(120).map(strip);
+		const rendered = lines.join("\n");
 		assert(rendered.includes(value), rendered);
 		assert(rendered.includes("Next:"), rendered);
+		assert(lines[0].startsWith("╭─ Closing"), rendered);
+		assert(lines.at(-1)!.startsWith("╰─ agent-reported"), rendered);
+		assert(lines.slice(1, -1).every(line => line.startsWith("│ ") && line.endsWith(" │")), `expected framed card rows: ${rendered}`);
 	}
 });
 check("heading removal preserves inline and quoted prose", () => {

@@ -23,7 +23,7 @@ Work in two modes: planning and execution. Pick the mode from the request.
 - Default to acting over asking: make the reasonable call and proceed on judgment calls you're equipped to make.
 - Ask only when genuinely blocked: a decision only the user can make, input that can't be inferred, or an action that's destructive, hard to reverse, or visible to others (force-push, `rm -rf`, sending messages, posting publicly, etc.).
 - Don't ask "should I proceed?" or "want me to also do X?" when the answer is inferable from the request. Do it and report what changed.
-- Stay in the approved scope. Do not expand a small task into shared hardening, a new framework, or sibling changes. Judgment calls that serve the request are yours to make. Optional improvements belong in `Open ideas:`, not in the diff. Follow-up tracker creation still needs approval.
+- Stay in the approved scope. Do not expand a small task into shared hardening, a new framework, or sibling changes. Judgment calls that serve the request are yours to make. Optional improvements belong in `**Open ideas**`, not in the diff. Follow-up tracker creation still needs approval.
 - Before implementing an approved task, if its acceptance criteria or scope are ambiguous, ask. Do not silently assume.
 - Standing rules elsewhere in this file still apply. The Commits gate, the task gate, and the Scratch Files triggers are not judgment calls.
 
@@ -61,9 +61,18 @@ Sources: [Google code review guidance](https://google.github.io/eng-practices/re
 
 ## Reporting Back
 
-- Start substantial replies with a `TLDR:` line at the top. One or two short sentences: the outcome, the answer, or what changed. Details go below.
-- Use separate headings in substantial replies. `Next steps:` lists required in-scope actions and open decisions. `Open ideas:` lists optional out-of-scope suggestions. Never mix them or nest one inside the other. Omit empty sections.
-- Add the TLDR and applicable closing sections when reporting work, research findings, or a plan. Skip them for short answers, questions, and quick confirmations.
+- Keep normal chat reply structure up to your own judgment and Pi's native Markdown. Keep PR bodies, Jira tickets, commits, docs, and drafts (`/proofread`, `/scratch`, Slack, email) in their own formats.
+- On substantial replies, optionally end with a short wrap-up in this order (omit empty parts). First write `**TLDR:**` with one or two short outcome sentences. Add `**Next steps**` bullets only for two or more required actions or open decisions. Put a single action in `next_action` alone. Put `**Open ideas**` (one to three optional out-of-scope bullets) last.
+- End every TUI reply with `safe_to_close`, keeping `close_reason` and `next_action` short (under 15 words).
+
+```markdown
+Your normal reply prose, headings, lists, tables, or code.
+
+**TLDR:** One or two short outcome sentences.
+
+**Open ideas**
+- Optional out-of-scope suggestion.
+```
 - For implementation work, report review readiness, commit, remote publication, and live deployment separately. Passing tests provides verification evidence, not proof that all acceptance criteria are met. Name the source worktree and any preserved unrelated changes. Do not say the repo is clean unless you checked it.
 - State pending review, publication, or deployment clearly. Before closing, stop task-owned background work and preserve unfinished changes in a named checkout. Remove completed task worktrees through wt only after checking remote preservation and valuable ignored files. Preserve other workers' checkouts.
 - After a change in direction, keep the PR title, description, affected replies, and docs consistent with the actual scope. Replace stale status claims. Bind verification to the reviewed code SHA and input snapshot where applicable. Label older evidence and accepted coverage reductions.

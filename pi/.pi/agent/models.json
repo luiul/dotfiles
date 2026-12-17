@@ -7,10 +7,10 @@
           "inputLimits": {
             "images": {
               "resize": {
-                "maxWidth": 3400,
-                "maxHeight": 3400,
+                "jpegQuality": 90,
                 "maxBytes": 4718592,
-                "jpegQuality": 90
+                "maxHeight": 3400,
+                "maxWidth": 3400
               }
             }
           }
@@ -19,10 +19,10 @@
           "inputLimits": {
             "images": {
               "resize": {
-                "maxWidth": 3400,
-                "maxHeight": 3400,
+                "jpegQuality": 90,
                 "maxBytes": 4718592,
-                "jpegQuality": 90
+                "maxHeight": 3400,
+                "maxWidth": 3400
               }
             }
           }
@@ -35,6 +35,19 @@
       "apiKey": "$AI_MODEL_ROUTER_API_KEY",
       "compat": { "supportsReasoningEffort": true },
       "models": [
+        {
+          "id": "Claude Fable 5.2",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "cost": {
+            "input": 4,
+            "output": 20,
+            "cacheRead": 0.1,
+            "cacheWrite": 5
+          },
+          "contextWindow": 1000000,
+          "maxTokens": 128000
+        },
         {
           "id": "Claude Haiku 5.5",
           "reasoning": true,
@@ -62,10 +75,10 @@
           "reasoning": true,
           "input": ["text", "image"],
           "cost": {
-            "input": 4.4,
-            "output": 22,
-            "cacheRead": 0.22,
-            "cacheWrite": 5.5
+            "input": 2.2,
+            "output": 11,
+            "cacheRead": 0.11,
+            "cacheWrite": 2.75
           },
           "contextWindow": 1000000,
           "maxTokens": 128000
@@ -232,6 +245,28 @@
           "maxTokens": 128000
         },
         {
+          "id": "GPT-6.2 Astra",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "cost": {
+            "input": 4,
+            "output": 20,
+            "cacheRead": 0.2,
+            "cacheWrite": 5,
+            "tiers": [
+              {
+                "inputTokensAbove": 272000,
+                "input": 8,
+                "output": 30,
+                "cacheRead": 0.4,
+                "cacheWrite": 10
+              }
+            ]
+          },
+          "contextWindow": 922000,
+          "maxTokens": 128000
+        },
+        {
           "id": "GPT-6.2 Sol",
           "name": "GPT-6.2 Sol",
           "reasoning": true,
@@ -258,10 +293,10 @@
           "id": "Heavy",
           "input": ["text", "image"],
           "cost": {
-            "input": 4.4,
-            "output": 22,
-            "cacheRead": 0.22,
-            "cacheWrite": 5.5
+            "input": 2.2,
+            "output": 11,
+            "cacheRead": 0.11,
+            "cacheWrite": 2.75
           },
           "contextWindow": 1000000,
           "maxTokens": 128000
@@ -312,6 +347,18 @@
             ]
           },
           "contextWindow": 922000,
+          "maxTokens": 128000
+        },
+        {
+          "id": "SuperHeavy",
+          "input": ["text", "image"],
+          "cost": {
+            "input": 4,
+            "output": 20,
+            "cacheRead": 0.1,
+            "cacheWrite": 5
+          },
+          "contextWindow": 1000000,
           "maxTokens": 128000
         }
       ]

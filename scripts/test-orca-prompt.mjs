@@ -7,12 +7,13 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const piExtensions = resolve(process.env.PI_EXTENSIONS ?? join(homedir(), 'projects/personal/pi-extensions'));
 const install = join(homedir(), '.pi/agent/install');
 const release = readFileSync(join(install, 'current-version'), 'utf8').trim();
 const core = join(install, 'releases', release, 'node_modules/@earendil-works/pi-coding-agent/dist/core');
 const { loadPromptTemplates, expandPromptTemplate } = await import(pathToFileURL(join(core, 'prompt-templates.js')));
 const path = join(repo, 'pi/.pi/agent/prompts/orca.md');
-const result = loadPromptTemplates({ cwd: repo, agentDir: join(repo, 'pi/.pi/agent'), promptPaths: [], includeDefaults: true });
+const result = loadPromptTemplates({ cwd: repo, agentDir: join(repo, 'pi/.pi/agent'), promptPaths: [join(piExtensions, 'prompts')], includeDefaults: true });
 assert.deepEqual(result.diagnostics, []);
 const matches = result.templates.filter(t => t.name === 'orca');
 assert.equal(matches.length, 1, 'Exactly one /orca prompt must load');

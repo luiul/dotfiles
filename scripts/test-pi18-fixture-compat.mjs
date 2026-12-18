@@ -8,8 +8,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
 
 const repo = resolve(import.meta.dirname, '..');
+const piExtensions = resolve(process.env.PI_EXTENSIONS ?? join(homedir(), 'projects/personal/pi-extensions'));
 const scripts = join(repo, 'scripts');
+const extScripts = join(piExtensions, 'scripts');
 const source = name => readFileSync(join(scripts, name), 'utf8');
+const extSource = name => readFileSync(join(extScripts, name), 'utf8');
 const between = (text, start, end) => {
   const from = text.indexOf(start), to = text.indexOf(end, from);
   assert(from >= 0 && to > from, `Missing fixture boundary: ${start} / ${end}`);
@@ -18,13 +21,13 @@ const between = (text, start, end) => {
 let checks = 0;
 const check = (name, fn) => { fn(); checks++; console.log('PASS ' + name); };
 
-const zen = source('test-zen-live.mjs');
+const zen = extSource('test-zen-live.mjs');
 const zenGuard = between(zen, 'const repo =', 'const owned =');
 const setupGuard = between(source('bench-pi-setup.mjs'), 'const version =', 'const contextMode =');
 for (const version of ['1.9.1', '1.9.0', '1.9.2']) {
   for (const [name, code] of [['Zen', zenGuard], ['setup benchmark', setupGuard]]) {
     check(`${name} ${version === '1.9.1' ? 'accepts' : 'rejects'} Pi ${version}`, () => {
-      const run = () => runInNewContext(code.replaceAll('import.meta.url', JSON.stringify(pathToFileURL(join(scripts, 'test-zen-live.mjs')).href)), {
+      const run = () => runInNewContext(code.replaceAll('import.meta.url', JSON.stringify(pathToFileURL(join(extScripts, 'test-zen-live.mjs')).href)), {
         assert, join, dirname, resolve, fileURLToPath, homedir,
         readFileSync: () => version, process: { env: {}, versions: {} },
       });
@@ -32,7 +35,7 @@ for (const version of ['1.9.1', '1.9.0', '1.9.2']) {
     });
   }
 }
-const fixtureGuard = between(source('fixtures/zen-live.ts'), 'const componentPath =', 'const { ToolExecutionComponent }')
+const fixtureGuard = between(extSource('fixtures/zen-live.ts'), 'const componentPath =', 'const { ToolExecutionComponent }')
   .replace('process.env.ZEN_LIVE_TOOL_COMPONENT!', 'process.env.ZEN_LIVE_TOOL_COMPONENT');
 for (const version of ['1.9.1', '1.9.2']) {
   check(`Zen probe checks the selected package version ${version}`, () => {

@@ -152,7 +152,7 @@ Repo refreshes reuse existing Bash status snapshots where possible.
 Git subprocesses are bounded.
 No polling, file watchers, new dependencies, or model calls are added.
 
-Benchmark with Pi's Node runtime and a saved published baseline containing both extension source files:
+Benchmark from `~/projects/personal/pi-extensions` with Pi's Node runtime and a saved published baseline containing both extension source files:
 
 ```sh
 FILECHANGES_BENCH_BASELINE=/path/to/saved/baseline node scripts/bench-filechanges.ts --variants=bare,baseline,candidate --trials=7 --iterations=5000

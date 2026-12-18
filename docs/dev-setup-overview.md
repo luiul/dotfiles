@@ -68,11 +68,14 @@ Prefer Orca Sleep or keeping the checkout for unfinished work. Keep Pi's existin
 ## Verification
 
 ```sh
+# From ~/dotfiles:
 node scripts/test-worktree-policy.mjs
 uv run scripts/test-worktree-no-editor.py
+node scripts/test-hermes-review.mjs
+
+# From ~/projects/personal/pi-extensions:
 bun scripts/test-scoped-agent-context.ts
 node scripts/test-scoped-agent-context-live.mjs
-node scripts/test-hermes-review.mjs
 ```
 
 These tests use disposable fixtures and bounded processes. They must not publish to real remotes or remove user worktrees.

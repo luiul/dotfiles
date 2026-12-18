@@ -161,7 +161,7 @@ A configured summary failure uses the package's deterministic fallback. Search e
 
 ## Agent Commands
 
-Custom slash commands live in `pi/.pi/agent/prompts/`. These Pi prompt templates are symlinked to `~/.pi/agent/prompts/` and load in the next Pi session.
+`/orca` lives in `pi/.pi/agent/prompts/` and is symlinked to `~/.pi/agent/prompts/`. `/proofread` and `/scratch` live in [pi-extensions](https://github.com/luiul/pi-extensions) (`~/projects/personal/pi-extensions/prompts/`) and load through `pi/.pi/agent/settings.json`.
 
 - `/proofread <message> [--context <text>] [--scratch] [--no-copy]` (pi only): proofreads and polishes a message in ASD-STE100 style and copies the final version to the clipboard. `--context`/`-c` marks everything after it as context only (e.g. a pasted Slack thread), never rewritten. `--no-copy`/`-n` skips the clipboard step. `--scratch`/`-s` also saves the full review to `~/scratch/`. Flags combine freely and work as trailing tokens: `/proofread lgtm, ship it --context <thread> -s`.
 - `/scratch <what to write>`: writes text output to `~/scratch/<descriptive-name>.md`, prints the absolute path, and shows the content in chat. Example: `/scratch write a short summary of the incident timeline`.

@@ -2,7 +2,7 @@
   "name": "pi-extensions",
   "private": true,
   "dependencies": {
-    "@plannotator/pi-extension": "^0.29.8",
+    "@plannotator/pi-extension": "^0.29.29",
     "@tintinweb/pi-subagents": "^0.26.3",
     "context-mode": "1.0.169",
     "pi-blackhole": "^0.5.20",

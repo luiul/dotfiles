@@ -74,18 +74,19 @@ try {
   const version = fs.readFileSync(path.join(os.homedir(), '.pi/agent/install/current-version'), 'utf8').trim();
   const cli = path.join(os.homedir(), '.pi/agent/install/releases', version, 'node_modules/@earendil-works/pi-coding-agent/dist/cli.js');
   const events = path.join(area, 'events.jsonl');
-  const preload = fileURLToPath(new URL('./fixtures/status-bar-clipboard.cjs', import.meta.url));
-  const fixture = fileURLToPath(new URL('./fixtures/code-blocks-live.ts', import.meta.url));
+  const piExtensions = path.resolve(process.env.PI_EXTENSIONS ?? path.join(os.homedir(), 'projects/personal/pi-extensions'));
+  const preload = path.join(piExtensions, 'scripts/fixtures/status-bar-clipboard.cjs');
+  const fixture = path.join(piExtensions, 'scripts/fixtures/code-blocks-live.ts');
   const timestamp = new Date().toISOString();
   const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } };
   const seed = path.join(area, 'seed.jsonl');
   fs.writeFileSync(seed, [
     { type: 'session', version: 3, id: randomUUID(), timestamp, cwd: area },
-    { type: 'model_change', id: 'model001', parentId: null, timestamp, provider: 'codeblocks-fixture', modelId: 'fixture' },
-    { type: 'message', id: 'reply001', parentId: 'model001', timestamp, message: { role: 'assistant', api: 'codeblocks-fixture-stream', provider: 'codeblocks-fixture', model: 'fixture', content: [{ type: 'text', text: 'COPY_TARGET' }], usage, stopReason: 'stop', timestamp: Date.now() } },
+    { type: 'model_change', id: 'model001', parentId: null, timestamp, provider: 'ai-model-router', modelId: 'fixture' },
+    { type: 'message', id: 'reply001', parentId: 'model001', timestamp, message: { role: 'assistant', api: 'codeblocks-fixture-stream', provider: 'ai-model-router', model: 'fixture', content: [{ type: 'text', text: 'COPY_TARGET' }], usage, stopReason: 'stop', timestamp: Date.now() } },
   ].map(record => JSON.stringify(record)).join('\n') + '\n');
   const piHost = driver.create({
-    command: [process.execPath, cli, '--offline', '--no-extensions', '--no-skills', '--no-prompt-templates', '--no-context-files', '--no-approve', '--no-mcp', '--no-themes', '--no-tools', '--provider', 'codeblocks-fixture', '--model', 'fixture', '--thinking', 'off', '--session', seed, '-e', fixture],
+    command: [process.execPath, cli, '--offline', '--no-extensions', '--no-skills', '--no-prompt-templates', '--no-context-files', '--no-approve', '--no-mcp', '--no-themes', '--no-tools', '--provider', 'ai-model-router', '--model', 'fixture', '--thinking', 'off', '--session', seed, '-e', fixture],
     cwd: area, columns: 96, rows: 30,
     env: { PATH: process.env.PATH, TERM: 'xterm-256color', LANG: 'en_US.UTF-8', PI_CODING_AGENT_DIR: agent, PI_SKIP_VERSION_CHECK: '1', PI_OFFLINE: '1', PI_IMAGE_PROTOCOL: 'none', PI_PROGRAM_STATUS: '0', SB_LIVE_EVENTS: events, NODE_OPTIONS: `--require ${JSON.stringify(preload)}` },
   });

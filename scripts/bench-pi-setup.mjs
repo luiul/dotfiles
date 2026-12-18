@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { RexTestDriver } from './rex-test-driver.mjs';
 
@@ -73,8 +74,8 @@ async function trial(variant, round) {
   writeFileSync(join(agent, 'settings.json'), JSON.stringify({ packages: [], theme: 'dark', quietStartup: true, radiusIntroShown: true, outputPad: 0, tuiMode: 'fullscreen', fullscreenCopyOnSelect: false, markdown: { codeBlockIndent: '' }, cacheWarming: 'off', enableAnalytics: false, enableInstallTelemetry: false, defaultProjectTrust: 'never', compaction: { enabled: false }, retry: { enabled: false } }));
   const eventsPath = join(home, 'events.jsonl');
   const cwd = join(root, 'project'); mkdirSync(cwd, { recursive: true });
-  const source = variant === 'baseline' ? baseline : repo;
-  const args = [process.execPath, cli, '--offline', '--no-extensions', '--no-skills', '--no-prompt-templates', '--no-context-files', '--no-mcp', '--no-approve', '--provider', 'ai-model-router', '--model', 'fixture', '--thinking', 'off', '--session-dir', join(home, 'sessions'), ...(mode === 'rpc' ? ['--mode', 'rpc'] : []), ...extensions.flatMap(name => ['-e', join(source, 'pi/.pi/agent/extensions', name)]), '-e', fixture];
+  const source = variant === 'baseline' ? baseline : piExtensions;
+  const args = [process.execPath, cli, '--offline', '--no-extensions', '--no-skills', '--no-prompt-templates', '--no-context-files', '--no-mcp', '--no-approve', '--provider', 'ai-model-router', '--model', 'fixture', '--thinking', 'off', '--session-dir', join(home, 'sessions'), ...(mode === 'rpc' ? ['--mode', 'rpc'] : []), ...extensions.flatMap(name => ['-e', join(source, 'extensions', name)]), '-e', fixture];
   const env = { HOME: home, PATH: process.env.PATH, TMPDIR: home, TERM: 'xterm-256color', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8', PI_CODING_AGENT_DIR: agent, PI_OFFLINE: '1', PI_SKIP_VERSION_CHECK: '1', PI_PROGRAM_STATUS: '0', PI_IMAGE_PROTOCOL: 'none', PI_TRUE_COLOR: '1', AI_MODEL_ROUTER_API_KEY: 'offline-fixture', SETUP_BENCH_EVENTS: eventsPath };
   let child, host, stderr = '', buffer = '', timer;
   const messages = [];
@@ -132,8 +133,8 @@ try {
     summary[variant] = { startupMs: stats(rows.map(r => r.startupMs)), turnMs: stats(rows.flatMap(r => r.turnMs)), rssKiB: stats(rows.map(r => r.rssKiB)), idleCpuSeconds: rows.map(r => r.idleCpuSeconds) };
     for (const row of rows) { assert.deepEqual(row.declarations, results.baseline[0].declarations, 'Commands/tools changed'); assert.deepEqual(row.requests, results.baseline[0].requests, 'Prompt/tool declarations changed'); }
   }
-  for (const [variant, source] of Object.entries({ baseline, candidate: repo })) {
-    for (const name of extensions) assert.equal(hash(join(source, 'pi/.pi/agent/extensions', name)), sourceHashes[variant][name], 'Source changed during benchmark');
+  for (const [variant, source] of Object.entries({ baseline, candidate: piExtensions })) {
+    for (const name of extensions) assert.equal(hash(join(source, 'extensions', name)), sourceHashes[variant][name], 'Source changed during benchmark');
     assert.deepEqual(dependencyHashes(source), dependencyFingerprints[variant], 'Extension module or data changed during benchmark');
   }
   const report = { pi: version, node: process.version, mode, backend: mode === 'tui' ? 'private Rex 120x44' : 'RPC subprocess', sourceHashes, dependencyFingerprints, repeats: smoke ? 1 : repeats, smokeOnly: smoke, warmupPairs: smoke ? 0 : 1, idleIntervalSeconds: 5, cpuResolutionSeconds: 0.01, summary, pairedStartupDeltaMs: results.baseline.slice(1).map((row, i) => results.candidate[i + 1].startupMs - row.startupMs), promptAndToolParity: true, results, limits: 'Custom stack only, installed third-party packages and background memory review excluded. No provider latency, billing, caching or model quality claim. ps RSS is process residency, not unique physical memory.' };

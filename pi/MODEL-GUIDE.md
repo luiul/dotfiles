@@ -39,12 +39,15 @@ Semantic theme colors distinguish section headings and evidence warnings. Scores
 
 ## Verification
 
-From the dotfiles source worktree:
+From `~/projects/personal/pi-extensions` (and `test-pi-model-roles.mjs` from `~/dotfiles`):
 
 ```sh
+# From ~/projects/personal/pi-extensions:
 bun scripts/test-model-guide.ts
-node scripts/test-pi-model-roles.mjs
 node scripts/test-model-guide-live.mjs
+
+# From ~/dotfiles:
+node scripts/test-pi-model-roles.mjs
 ```
 
 The live test needs `rex` on PATH and the maintained private Rex driver. If the CLI is not on PATH, use a private test-only symlink to the installed Rex app helper; do not install or replace the shared command. It starts separate servers, not desktop sessions. Provider fixtures are local and do not call vendors. It checks command prompt parity, guide behavior, native picker behavior, Kimi effort and footer identity, CLI scope and themes. Cleanup failures fail the test. Unit checks include malformed evidence, unknown models, effort precedence and terminal bounds.

@@ -72,7 +72,10 @@ pi-memory-repair.sh --checkpoint --approved --backup-dir "$HOME/retained-hermes-
 ## Verification
 
 ```sh
+# From ~/projects/personal/pi-extensions:
 bun scripts/test-resource-budget.ts
+
+# From ~/dotfiles:
 node scripts/test-hermes-hardening.mjs
 node scripts/test-hermes-fixes.mjs
 node scripts/test-hermes-patch-recovery.mjs

@@ -46,11 +46,14 @@ Keep lazy MCP connections, proxy tools, and the ten-minute idle timeout in `mcp-
 
 ## Benchmarks
 
-The maintained fixtures compare saved source with the candidate on the same installed Pi. The setup benchmark and Zen instrumentation are reviewed for exact Pi 1.9.1 and reject other versions until reviewed. The speed and provider-cache benchmarks resolve `install/current-version` once per run for matching CLI, skill-loader and report versions. Run the offline guard and path checks with `node scripts/test-pi18-fixture-compat.mjs`. Run benchmarks sequentially, with no other benchmark workers. Keep baseline source and the reports for review:
+The maintained fixtures compare saved source with the candidate on the same installed Pi. The setup benchmark and Zen instrumentation are reviewed for exact Pi 1.9.1 and reject other versions until reviewed. The speed and provider-cache benchmarks resolve `install/current-version` once per run for matching CLI, skill-loader and report versions. Run the offline guard and path checks with `node scripts/test-pi18-fixture-compat.mjs`. Run benchmarks sequentially, with no other benchmark workers. Keep baseline source and the reports for review (`bench-status-bar-render.ts` and `bench-resource-guard.mjs` run from `~/projects/personal/pi-extensions`):
 
 ```sh
+# From ~/dotfiles:
 node scripts/bench-pi-setup.mjs --baseline /path/to/saved-checkout --mode rpc --output /tmp/pi-setup-rpc.json
 node scripts/bench-pi-setup.mjs --baseline /path/to/saved-checkout --mode tui --output /tmp/pi-setup-tui.json
+
+# From ~/projects/personal/pi-extensions:
 bun scripts/bench-status-bar-render.ts --baseline /path/to/saved-status-bar.ts --output /tmp/pi-footer-render.json
 node scripts/bench-resource-guard.mjs --baseline /path/to/saved-resource-budget.ts --output /tmp/pi-guard.json
 ```
@@ -64,16 +67,19 @@ Seven five-second idle slices in regular mode measured 10 ms median CPU for both
 ## Verification
 
 ```sh
+# From ~/dotfiles:
 node scripts/test-reap-strays.mjs
 node scripts/test-reaper-live.mjs
-bun scripts/test-status-bar-resources.ts
-bun scripts/test-resource-budget.ts
-node scripts/test-resource-budget-live.mjs
 bun scripts/test-pi-resource-config.ts
 zsh -f scripts/test-pi-resource-hooks.zsh
 node scripts/test-context-mode-resources.mjs
-node scripts/test-pi-resource-e2e.mjs
 strays
+
+# From ~/projects/personal/pi-extensions:
+bun scripts/test-status-bar-resources.ts
+bun scripts/test-resource-budget.ts
+node scripts/test-resource-budget-live.mjs
+node scripts/test-pi-resource-e2e.mjs
 ```
 
 The Pi resource test starts isolated RPC and private Rex sessions without model calls. It counts real footer Git subprocesses and checks disable, enable, and shutdown behavior. Every test process has a deadline and cleanup.

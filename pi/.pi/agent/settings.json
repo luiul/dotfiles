@@ -13,7 +13,7 @@
   "enableAnalytics": false,
   "quietStartup": true,
   "fullscreenCopyOnSelect": false,
-  "lastChangelogVersion": "1.9.1",
+  "lastChangelogVersion": "1.10.0",
   "theme": "dark",
   "outputPad": 0,
   "packages": [

@@ -34,7 +34,8 @@
     {
       "source": "git:github.com/nicobailon/visual-explainer@9d5f880b7e8e0a9a80c890b8e1bb6918b68481ad",
       "extensions": []
-    }
+    },
+    "~/projects/personal/pi-extensions"
   ],
   "markdown": {
     "codeBlockIndent": ""
@@ -57,7 +58,8 @@
     "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.26.3",
     "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
     "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1",
-    "{\"source\":\"npm:pi-blackhole\",\"scope\":\"user\"}": "0.5.20"
+    "{\"source\":\"npm:pi-blackhole\",\"scope\":\"user\"}": "0.5.20",
+    "{\"source\":\"~/projects/personal/pi-extensions\",\"scope\":\"user\"}": "0.1.0"
   },
   "radiusIntroShown": true
 }

@@ -10,7 +10,9 @@ import { fileURLToPath } from 'node:url';
 const args = process.argv.slice(2);
 assert(args.every(arg => !arg.startsWith('--') || arg === '--live'), 'Unknown option');
 const repo = resolve(args.find(arg => !arg.startsWith('--')) ?? join(dirname(fileURLToPath(import.meta.url)), '..'));
+const piExtensions = resolve(process.env.PI_EXTENSIONS ?? join(homedir(), 'projects/personal/pi-extensions'));
 const read = file => readFileSync(join(repo, file), 'utf8');
+const readExtensions = file => readFileSync(join(piExtensions, file), 'utf8');
 const json = file => JSON.parse(read(file));
 const agent = 'pi/.pi/agent/';
 const models = json(agent + 'models.json');
@@ -33,13 +35,17 @@ const web = json(agent + 'web-search.json');
 assert.equal(web.summaryModel, 'ai-model-router/GLM 5.3 Flash:off');
 assert.equal(web.queryRewriteModel, 'ai-model-router/GPT-6 Luna:low');
 const retired = ['aws-sso-refresh.ts', 'bedrock-region-sync.ts', 'bedrock-openai-reasoning.ts'];
-for (const file of retired) assert(!existsSync(join(repo, agent, 'extensions', file)), file);
+for (const file of retired) {
+  assert(!existsSync(join(repo, agent, 'extensions', file)), file);
+  assert(!existsSync(join(piExtensions, 'extensions', file)), file);
+  assert(!existsSync(join(piExtensions, 'extensions/setup', file)), file);
+}
 assert(!existsSync(join(repo, 'zsh/.zsh_config/funcs_pi_bedrock.zsh')));
 for (const file of readdirSync(join(repo, 'zsh/.zsh_config')).filter(file => file.endsWith('.zsh'))) {
   assert(!/sso-bedrock|_pi_bedrock|grove\.bedrock|--provider\s+amazon-bedrock/.test(read('zsh/.zsh_config/' + file)), file);
 }
-for (const file of ['scripts/bench-pi-setup.mjs', 'scripts/bench-pi-speed.mjs', 'scripts/test-pi-setup-types.mjs']) {
-  for (const entry of retired) assert(!read(file).includes(entry), `${file}: ${entry}`);
+for (const [reader, file] of [[read, 'scripts/bench-pi-setup.mjs'], [read, 'scripts/bench-pi-speed.mjs'], [readExtensions, 'scripts/test-pi-setup-types.mjs']]) {
+  for (const entry of retired) assert(!reader(file).includes(entry), `${file}: ${entry}`);
 }
 assert(!read('brew/Brewfile').includes('uv "pi-model-sync"'));
 assert(read('brew/Brewfile').includes('uv "proofd", source: "git+https://github.com/luiul/proofd"'), 'proofd installs must use the published router client');

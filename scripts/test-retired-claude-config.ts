@@ -3,10 +3,11 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
+const piExtensions = resolve(process.env.PI_EXTENSIONS ?? join(homedir(), "projects/personal/pi-extensions"));
 let passed = 0;
 function check(name: string, fn: () => void) {
 	fn();
@@ -24,6 +25,8 @@ check("retired files are absent", () => {
 		"pi/.pi/agent/extensions/notifications.ts",
 		"scripts/test-pi-notifications.sh",
 	]) assert.equal(existsSync(join(root, path)), false, path);
+	assert.equal(existsSync(join(piExtensions, "extensions/notifications.ts")), false, "pi-extensions notifications.ts");
+	assert.equal(existsSync(join(piExtensions, "scripts/test-pi-notifications.sh")), false, "pi-extensions test-pi-notifications.sh");
 });
 check("Brewfile does not install retired tooling", () => {
 	assert.doesNotMatch(read("brew/Brewfile"), /mlz11\/tap|claude-notifier|anthropic\.claude-code/);

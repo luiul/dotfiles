@@ -62,7 +62,7 @@ Sources: [Google code review guidance](https://google.github.io/eng-practices/re
 ## Reporting Back
 
 - Keep normal chat reply structure up to your own judgment and Pi's native Markdown. Keep PR bodies, Jira tickets, commits, docs, and drafts (`/proofread`, `/scratch`, Slack, email) in their own formats.
-- On substantial replies, optionally end with a short wrap-up in this order (omit empty parts). First write `**TLDR:**` with one or two short outcome sentences. Add `**Next steps**` bullets only for two or more required actions or open decisions. Put a single action in `next_action` alone. Put `**Open ideas**` (one to three optional out-of-scope bullets) last.
+- On substantial replies, optionally end with a short wrap-up in this order (omit empty parts). First write `**TLDR:**` with one or two short outcome sentences. Add `**Next steps**` bullets only when two or more required actions or open decisions need space (still summarize the main step in `next_action` for `/close-status`; Pi renders one unified `Next` section). Put `**Open ideas**` (one to three optional out-of-scope bullets) last.
 - End every TUI reply with `safe_to_close`, keeping `close_reason` and `next_action` short (under 15 words).
 
 ```markdown

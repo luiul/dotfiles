@@ -3,11 +3,12 @@
 import assert from 'node:assert/strict';
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { join, resolve, dirname } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RexTestDriver } from './rex-test-driver.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const piExtensions = resolve(process.env.PI_EXTENSIONS ?? join(homedir(), 'projects/personal/pi-extensions'));
 // The managed launcher selects releases via current-version. The legacy
 // current symlink can still name a removed release; never update it here.
 const install = join(homedir(), '.pi/agent/install');
@@ -25,15 +26,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 let driver, host, pid, failure;
 
 try {
-  const sourceExtensions = process.env.WORKTREE_REMOVAL_EXTENSIONS ?? join(repo, 'pi/.pi/agent/extensions');
-  for (const file of readdirSync(sourceExtensions)) {
-    const source = join(sourceExtensions, file);
-    if ((lstatSync(source).isFile() || lstatSync(source).isSymbolicLink()) && /\.(ts|js)$/.test(file)) {
-      symlinkSync(source, join(config, 'extensions', file));
-    }
-  }
-  // Only fixture settings are read. No user packages, models or credentials.
-  writeFileSync(join(config, 'settings.json'), JSON.stringify({ quietStartup: true, packages: [], compaction: { enabled: false }, retry: { enabled: false } }));
+  const sourceExtensions = process.env.WORKTREE_REMOVAL_EXTENSIONS ?? join(piExtensions, 'extensions');
+  const pkgPath = join(piExtensions, 'package.json');
+  const extPaths = process.env.WORKTREE_REMOVAL_EXTENSIONS
+    ? readdirSync(sourceExtensions).filter(f => /\.(ts|js)$/.test(f)).map(f => join(sourceExtensions, f))
+    : [piExtensions];
+  writeFileSync(join(config, 'settings.json'), JSON.stringify({ quietStartup: true, radiusIntroShown: true, packages: extPaths, compaction: { enabled: false }, retry: { enabled: false } }));
   // The supervisor owns this private server and target before Pi can execute.
   // The parent registry backstop is still a deployment gate, not a tmux hook.
   driver = await RexTestDriver.start({ deadlineMs: 90_000 });

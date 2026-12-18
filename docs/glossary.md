@@ -42,13 +42,13 @@ Source: `docs/dev-setup-overview.md`.
 
 The agent's latest settled report about whether its Pi session can close without forgotten session-owned work or an unresolved decision. Explicit preserved deferrals and handoffs can be safe. This snapshot is not task completion, continuously verified state, or permission to publish, deploy, or remove a worktree. `/close-status` shows the report and its source.
 
-Source: `pi/.pi/agent/extensions/close-status.ts`, `pi/.pi/agent/extensions/README.md`, and https://github.com/luiul/dotfiles/issues/104.
+Source: `pi-extensions` (`extensions/close-status/index.ts`, `extensions/reply-card/index.ts`, `docs/extensions.md`), and https://github.com/luiul/dotfiles/issues/104.
 
 ## compact tool calls
 
 The `zen` extension's compact view of tool calls in pi's transcript. Successful and failed calls stay visible as one line with a status suffix. Click or `ctrl+o` expands tool output. Zen uses the public `pi.registerToolRenderer` API and delegates to native renderers when expanded or turned off. Thinking uses pi's native `hideThinkingBlock` setting. This view replaces the retired split extension and zen v1's transcript filter.
 
-Source: `pi/.pi/agent/extensions/zen.ts`, `pi/.pi/agent/extensions/README.md`, and https://github.com/luiul/dotfiles/issues/67.
+Source: `pi-extensions` (`extensions/zen.ts`, `docs/extensions.md`), and https://github.com/luiul/dotfiles/issues/67.
 
 ## Session set
 
@@ -78,7 +78,7 @@ Source: `docs/filechanges-design.md`.
 
 The switch for compact tool calls: `/zen [on|off]` or `ctrl+alt+t`. The state persists in `~/.pi/agent/zen.json` (default on). `--zen` and `--no-zen` force it for one session without saving. The toggle changes existing tool blocks as well as new ones. Native `ctrl+t` controls thinking independently.
 
-Source: `pi/.pi/agent/extensions/zen.ts`.
+Source: `pi-extensions` (`extensions/zen.ts`).
 
 ## orphan process
 
@@ -90,7 +90,7 @@ Source: `macos/.local/bin/reap-strays.mjs` and `docs/pi-resource-safety.md`.
 
 A limit on an agent's work or a tool's execution time. Pi's agent limits apply per session. An execution timeout bounds foreground work. Background work also needs an owner and an explicit shutdown step.
 
-Source: `pi/.pi/agent/subagents.json`, `pi/.pi/agent/extensions/resource-budget.ts`, and `docs/pi-resource-safety.md`.
+Source: `pi/.pi/agent/subagents.json`, `pi-extensions` (`extensions/setup/resource-budget.ts`), and `docs/pi-resource-safety.md`.
 
 ## harvest
 

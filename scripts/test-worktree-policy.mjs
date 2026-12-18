@@ -2,9 +2,11 @@
 // Keep ordinary approval and worktree protections without the removed guard.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const piExtensions = path.resolve(process.env.PI_EXTENSIONS ?? path.join(homedir(), 'projects/personal/pi-extensions'));
 const text = file => fs.readFileSync(path.join(root, file), 'utf8');
 const global = text('pi/.pi/agent/AGENTS.md');
 const repo = text('AGENTS.md');
@@ -16,7 +18,11 @@ function check(value, label) { assert.ok(value, label); console.log(`PASS ${++co
 for (const file of ['git/.local/bin/repo-guard', 'pi/.pi/agent/extensions/work-completion.ts', 'scripts/test-repo-guard.mjs', 'scripts/test-work-completion.ts', 'scripts/test-work-completion-live.mjs', 'scripts/fixtures/work-completion-live.ts']) {
  check(!fs.existsSync(path.join(root, file)), `removed ${file}`);
 }
-check([global,repo,hf,wt,guide,text('pi/.pi/agent/extensions/README.md')].every(s => !/repo-guard|work-completion|\/work-status/.test(s)), 'active instructions contain no removed guard references');
+for (const file of ['extensions/work-completion.ts', 'scripts/test-work-completion.ts', 'scripts/test-work-completion-live.mjs', 'scripts/fixtures/work-completion-live.ts']) {
+ check(!fs.existsSync(path.join(piExtensions, file)), `removed pi-extensions ${file}`);
+}
+const extensionsDocs = fs.readFileSync(path.join(piExtensions, 'docs/extensions.md'), 'utf8');
+check([global,repo,hf,wt,guide,extensionsDocs].every(s => !/repo-guard|work-completion|\/work-status/.test(s)), 'active instructions contain no removed guard references');
 check(global.includes('Do not stage or commit on your own') && global.includes('Run `git add` and `git commit` only after the user approves'), 'commit approval remains');
 check(global.includes('Plan approval permits implementation, not staging, committing, or pushing.'), 'planning approval does not permit publication');
 check([global, repo].every(s => s.includes('"commit and publish" includes safe live deployment and verification') && s.includes('remote-only publication')), 'personal setup publication includes live deployment with an explicit remote-only exception');

@@ -563,7 +563,7 @@ export default async function (pi) {
     rpc = spawn(process.execPath, [join(runtimePath, 'dist/cli.js'), '--offline', '--mode', 'rpc', '--no-session',
       '--no-extensions', '--no-skills', '--no-prompt-templates', '--no-context-files', '--no-mcp',
       '--no-themes', '--no-tools', '--no-approve', '--provider', 'ai-model-router', '--model', 'fixture-active',
-      '--thinking', 'high', '-e', join(repo, 'pi/.pi/agent/extensions/gui-environment.ts'), '-e', hostExtension], {
+      '--thinking', 'high', '-e', join(process.env.PI_EXTENSIONS ?? join(homedir(), 'projects/personal/pi-extensions'), 'extensions/setup/gui-environment.ts'), '-e', hostExtension], {
       cwd: root, env: { ...childEnv(rpcHome, runtimePath, hermesPath, root), PI_CODING_AGENT_DIR: agentDir,
         PATH: '/usr/bin:/bin' },
       // Keep the RPC host in the suite's group, so the supervisor owns descendants.

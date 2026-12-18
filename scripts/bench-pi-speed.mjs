@@ -17,6 +17,7 @@ assert(names.every(x=>['stock','bolt','optimizer','prewarm','context'].includes(
 const repeats=Number(option('--repeats')||7),smoke=process.argv.includes('--smoke'),diagnostic=process.argv.includes('--allow-known-frame-failure'),contracts=process.argv.includes('--contracts');assert(Number.isInteger(repeats)&&repeats>=7&&repeats<=15);
 const output=resolve(option('--output')||join(cache,'report-'+Date.now()+'.json'));
 const source='/Users/luis.aceituno/dotfiles',live='/Users/luis.aceituno/.pi/agent';
+const piExtensions=resolve(process.env.PI_EXTENSIONS ?? '/Users/luis.aceituno/projects/personal/pi-extensions');
 const node=fs.realpathSync(process.execPath);
 const version=fs.readFileSync(join(live,'install/current-version'),'utf8').trim();
 const runtimeRoot=join(live,'install/releases',version,'node_modules/@earendil-works/pi-coding-agent');
@@ -27,7 +28,7 @@ const sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex'
 function fingerprint(dir){const out={};function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){const p=join(d,e.name);if(e.isDirectory())walk(p);else if(e.isFile()&&/\.(ts|js|mjs|json)$/.test(e.name))out[p.slice(dir.length+1)]=sha(p);}}walk(dir);return out;}
 const protectedFiles=['settings.json','subagents.json','mcp-adapter.json','hermes-memory-config.json','models.json'].filter(p=>fs.existsSync(join(live,p)));
 const liveHashes=Object.fromEntries(protectedFiles.map(p=>[p,sha(join(live,p))]));
-const shared=join(root,'shared');fs.mkdirSync(shared);fs.cpSync(join(source,'pi/.pi/agent/extensions'),join(shared,'extensions'),{recursive:true,dereference:true});fs.cpSync(join(source,'pi/.pi/agent/patches'),join(shared,'patches'),{recursive:true,dereference:true});
+const shared=join(root,'shared');fs.mkdirSync(shared);fs.cpSync(join(piExtensions,'extensions'),join(shared,'extensions'),{recursive:true,dereference:true});fs.cpSync(join(piExtensions,'src'),join(shared,'src'),{recursive:true,dereference:true});fs.cpSync(join(source,'pi/.pi/agent/patches'),join(shared,'patches'),{recursive:true,dereference:true});
 fs.cpSync(join(cache,'optimizer/package'),join(shared,'optimizer'),{recursive:true});
 const dependencies=join(live,'npm/node_modules');
 if(contracts){const from=join(live,'packages/pi-hermes-memory/0.10.0-evidence-v2'),to=join(shared,'hermes');fs.cpSync(from,to,{recursive:true,dereference:true,filter:p=>!p.slice(from.length).includes('/node_modules')});fs.symlinkSync(join(from,'node_modules'),join(to,'node_modules'));fs.cpSync(join(cache,'contract-source.ts'),join(shared,'contract-fixture.ts'));}

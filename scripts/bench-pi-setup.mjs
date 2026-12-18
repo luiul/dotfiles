@@ -4,16 +4,16 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { performance } from 'node:perf_hooks';
-import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { RexTestDriver } from './rex-test-driver.mjs';
+
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const piExtensions = resolve(process.env.PI_EXTENSIONS ?? join(homedir(), 'projects/personal/pi-extensions'));
 const arg = name => { const i = process.argv.indexOf(name); return i < 0 ? undefined : process.argv[i + 1]; };
 const baseline = resolve(arg('--baseline') || '');
-assert(arg('--baseline') && existsSync(join(baseline, 'pi/.pi/agent/extensions/zen.ts')), 'Supply a saved baseline checkout with --baseline');
+assert(arg('--baseline') && existsSync(join(baseline, 'extensions/zen.ts')), 'Supply a saved baseline checkout with --baseline');
 const repeats = Number(arg('--repeats') || 7);
 assert(Number.isInteger(repeats) && repeats >= 7 && repeats <= 15);
 const mode = arg('--mode') || 'rpc';
@@ -24,18 +24,17 @@ assert.equal(version, '1.9.1', 'Reverify the fixture before testing another Pi r
 const cli = join(homedir(), '.pi/agent/install/releases', version, 'node_modules/@earendil-works/pi-coding-agent/dist/cli.js');
 const contextMode = join(homedir(), '.pi/agent/npm/node_modules/context-mode');
 const root = mkdtempSync(join(tmpdir(), 'pi-setup-bench-'));
-const extensions = ['router-image-cap.ts', 'zen.ts', 'session-title.ts', 'status-bar.ts', 'zsh-bang.ts', 'rtk.ts', 'close-status.ts', 'gui-environment.ts', 'scoped-agent-context.ts', 'filechanges.ts', 'code-blocks/index.ts', 'model-guide.ts', 'resource-budget.ts'];
+const extensions = ['setup/router-image-cap.ts', 'zen.ts', 'session-title.ts', 'status-bar.ts', 'zsh-bang.ts', 'rtk.ts', 'close-status/index.ts', 'reply-card/index.ts', 'setup/gui-environment.ts', 'setup/scoped-agent-context.ts', 'filechanges.ts', 'code-blocks/index.ts', 'model-guide.ts', 'setup/resource-budget.ts'];
 const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex');
 function dependencyHashes(source) {
-  const base = join(source, 'pi/.pi/agent');
   const files = [];
-  const visit = directory => { for (const entry of readdirSync(directory, { withFileTypes: true })) { const path = join(directory, entry.name); if (entry.isDirectory()) visit(path); else if (entry.isFile() && /\.(?:ts|js|mjs|json)$/.test(entry.name)) files.push(path); } };
-  visit(join(base, 'extensions'));
-  visit(join(base, 'patches/context-mode'));
-  return Object.fromEntries(files.sort().map(path => [path.slice(base.length + 1), hash(path)]));
+  const visit = directory => { if (!existsSync(directory)) return; for (const entry of readdirSync(directory, { withFileTypes: true })) { const path = join(directory, entry.name); if (entry.isDirectory()) visit(path); else if (entry.isFile() && /\.(?:ts|js|mjs|json)$/.test(entry.name)) files.push(path); } };
+  visit(join(source, 'extensions'));
+  visit(join(source, 'src'));
+  return Object.fromEntries(files.sort().map(path => [path.slice(source.length + 1), hash(path)]));
 }
-const dependencyFingerprints = Object.fromEntries(Object.entries({ baseline, candidate: repo }).map(([name, path]) => [name, dependencyHashes(path)]));
-const sourceHashes = Object.fromEntries(Object.entries({ baseline, candidate: repo }).map(([variant, path]) => [variant, Object.fromEntries(extensions.map(name => [name, hash(join(path, 'pi/.pi/agent/extensions', name))]))]));
+const dependencyFingerprints = Object.fromEntries(Object.entries({ baseline, candidate: piExtensions }).map(([name, path]) => [name, dependencyHashes(path)]));
+const sourceHashes = Object.fromEntries(Object.entries({ baseline, candidate: piExtensions }).map(([variant, path]) => [variant, Object.fromEntries(extensions.map(name => [name, hash(join(path, 'extensions', name))]))]));
 const fixture = join(root, 'fixture.ts');
 writeFileSync(fixture, `import { appendFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';

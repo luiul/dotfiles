@@ -1,6 +1,42 @@
 {
   "version": 1,
   "models": {
+    "google-vertex/gemini-helium": {
+      "score": 50,
+      "benchmark": "Artificial Analysis Intelligence Index",
+      "version": "v5.1",
+      "effort": "high",
+      "reviewed": "2026-12-22",
+      "url": "https://artificialanalysis.ai/articles/gemini-helium",
+      "qualifier": "Public score is not a vision or floorplan benchmark. AA-Omniscience hallucination is 18% at xhigh (vs Hydrogen 8%)."
+    },
+    "ai-model-router/GPT-6.2 Sol": {
+      "score": 47.9,
+      "benchmark": "Artificial Analysis Intelligence Index",
+      "version": "v5.1",
+      "effort": "medium",
+      "reviewed": "2026-12-22",
+      "url": "https://artificialanalysis.ai/models/gpt-6-2-sol",
+      "qualifier": "Public score uses OpenAI's API. Cortex half-price discount ends 2026-12-31; Bedrock fallback bills full list."
+    },
+    "ai-model-router/Claude Sonnet 5.5": {
+      "score": 37.7,
+      "benchmark": "Artificial Analysis Intelligence Index",
+      "version": "v5.1",
+      "effort": "high",
+      "reviewed": "2026-12-22",
+      "url": "https://artificialanalysis.ai/models/claude-sonnet-5-5",
+      "qualifier": "Router price ($1/$5) is 50% off list through 2026-12-31, then doubles to $2/$10; no >272k tier jump."
+    },
+    "ai-model-router/DeepSeek V4.1 Flash": {
+      "score": 35.6,
+      "benchmark": "Artificial Analysis Intelligence Index",
+      "version": "v5.1",
+      "effort": "high",
+      "reviewed": "2026-12-22",
+      "url": "https://artificialanalysis.ai/models/deepseek-v4-1-flash",
+      "qualifier": "AA v5.1 scores 35.6 at high ($0.96/task) and 37.7 at max ($0.97/task); zero cache-write charge."
+    },
     "ai-model-router/GPT-6.1 Terra": {
       "score": 42,
       "benchmark": "Artificial Analysis Intelligence Index",
@@ -27,15 +63,6 @@
         "small": { "runs": 6, "passed": 4, "checked": 4, "totalUsd": 0.0606424, "note": "SQL and review checked" },
         "grove": { "runs": 2, "passed": 2, "timedOut": 0, "totalUsd": 0.128098 }
       }
-    },
-    "ai-model-router/GPT-6.2 Sol": {
-      "score": 53,
-      "benchmark": "Artificial Analysis Intelligence Index",
-      "version": "v5.0.1",
-      "effort": "medium",
-      "reviewed": "2026-11-19",
-      "url": "https://artificialanalysis.ai/models/comparisons/gpt-6-2-sol-vs-gpt-6-1-terra",
-      "qualifier": "Public score uses OpenAI's API. Router behavior and cost can differ."
     },
     "ai-model-router/GPT-6.1 Sol": {
       "score": 46,

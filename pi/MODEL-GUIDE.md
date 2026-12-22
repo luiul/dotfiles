@@ -1,6 +1,6 @@
 # Scoped model guide
 
-`/model-guide` compares the current session's scoped models without selecting one. Native `/model`, Tab, model cycling and default selection stay unchanged. The seven global favorites are Terra high (Daily), Kimi K3.1 Pro high (Code), router GPT-6.1 Sol medium (Think), GLM high (Budget), Luna low (Quick), Hydrogen high (Vision) and GLM Flash off (Helper). Sol 6.1 medium is the default. Terra high remains the Daily alternative.
+`/model-guide` compares the current session's scoped models without selecting one. Native `/model`, Tab, model cycling and default selection stay unchanged. The four global favorites are `google-vertex/gemini-helium` high (Daily), `ai-model-router/GPT-6.2 Sol` medium (Review), `ai-model-router/Claude Sonnet 5.5` high (Craft) and `ai-model-router/DeepSeek V4.1 Flash` high (Budget). `gemini-helium` high is the global default. Heavy escalations (`gemini-4-neon`, `gemini-4-hydrogen`, `Claude Opus 5.5`, `Kimi K3.1 Pro`, `GPT-6.1 Terra`) remain available via `/model`.
 
 ## Use
 
@@ -33,7 +33,7 @@ These are Pi estimates from configured rates, not invoices or general cost per p
 
 ## Runtime
 
-The extension registers one command. It adds no tool, prompt content, model calls, native patch, selection hook, network refresh, timer, watcher or worker. The command loads its view and reads evidence only when opened. Search and rendering use the resulting local snapshot. The guide writes nothing. The footer remains compact; its role matcher recognizes Code so Kimi retains its canonical identity.
+The extension registers one command. It adds no tool, prompt content, model calls, native patch, selection hook, network refresh, timer, watcher or worker. The command loads its view and reads evidence only when opened. Search and rendering use the resulting local snapshot. The guide writes nothing. The footer remains compact; its role matcher recognizes any short `Role | Purpose` prefix so scoped models retain their canonical identity.
 
 Semantic theme colors distinguish section headings and evidence warnings. Scores stay neutral. Labels remain readable without color. Metric rows align both model values for direct comparison. Tiny surfaces show an enlarge-terminal hint with working close keys.
 
@@ -50,7 +50,7 @@ node scripts/test-model-guide-live.mjs
 node scripts/test-pi-model-roles.mjs
 ```
 
-The live test needs `rex` on PATH and the maintained private Rex driver. If the CLI is not on PATH, use a private test-only symlink to the installed Rex app helper; do not install or replace the shared command. It starts separate servers, not desktop sessions. Provider fixtures are local and do not call vendors. It checks command prompt parity, guide behavior, native picker behavior, Kimi effort and footer identity, CLI scope and themes. Cleanup failures fail the test. Unit checks include malformed evidence, unknown models, effort precedence and terminal bounds.
+The live test needs `rex` on PATH and the maintained private Rex driver. If the CLI is not on PATH, use a private test-only symlink to the installed Rex app helper; do not install or replace the shared command. It starts separate servers, not desktop sessions. Provider fixtures are local and do not call vendors. It checks command prompt parity, guide behavior, native picker behavior, Craft/Review effort and footer identity, CLI scope and themes. Cleanup failures fail the test. Unit checks include malformed evidence, unknown models, effort precedence and terminal bounds.
 
 ## Baseline measurements
 

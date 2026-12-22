@@ -1,14 +1,11 @@
 {
-  "defaultProvider": "ai-model-router",
-  "defaultModel": "GPT-6.1 Sol",
+  "defaultProvider": "google-vertex",
+  "defaultModel": "gemini-helium",
   "enabledModels": [
-    "ai-model-router/GPT-6.1 Terra",
-    "ai-model-router/Kimi K3.1 Pro",
-    "ai-model-router/GPT-6.1 Sol",
-    "ai-model-router/GLM 5.3",
-    "ai-model-router/GPT-6 Luna",
-    "google-vertex/gemini-4-hydrogen",
-    "ai-model-router/GLM 5.3 Flash"
+    "google-vertex/gemini-helium",
+    "ai-model-router/GPT-6.2 Sol",
+    "ai-model-router/Claude Sonnet 5.5",
+    "ai-model-router/DeepSeek V4.1 Flash"
   ],
   "enableAnalytics": false,
   "quietStartup": true,
@@ -41,13 +38,10 @@
     "codeBlockIndent": ""
   },
   "modelThinkingLevels": {
-    "ai-model-router/GLM 5.3": "high",
-    "ai-model-router/GPT-6.1 Terra": "high",
-    "ai-model-router/Kimi K3.1 Pro": "high",
-    "ai-model-router/GPT-6.1 Sol": "medium",
-    "ai-model-router/GPT-6 Luna": "low",
-    "ai-model-router/GLM 5.3 Flash": "off",
-    "google-vertex/gemini-4-hydrogen": "high"
+    "google-vertex/gemini-helium": "high",
+    "ai-model-router/GPT-6.2 Sol": "medium",
+    "ai-model-router/Claude Sonnet 5.5": "high",
+    "ai-model-router/DeepSeek V4.1 Flash": "high"
   },
   "extensions": [
     "-builtin:mcp"

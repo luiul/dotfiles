@@ -27,7 +27,7 @@ for (const file of ['settings.json', 'subagents.json', 'hermes-memory-config.jso
 const hermes = json(agent + 'hermes-memory-config.json');
 assert(!Object.hasOwn(hermes, 'childExtensionPaths'), 'Router memory workers must not load retired auth extensions');
 const settings = json(agent + 'settings.json');
-assert.equal(settings.defaultProvider, 'ai-model-router');
+assert(['ai-model-router', 'google-vertex'].includes(settings.defaultProvider));
 assert(settings.enabledModels.some(id => id.startsWith('ai-model-router/')));
 assert(settings.enabledModels.some(id => id.startsWith('google-vertex/')));
 assert(!existsSync(join(repo, 'pi/.pi/web-search.json')), 'Unused legacy web config must not return');

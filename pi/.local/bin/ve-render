@@ -1,0 +1,130 @@
+#!/usr/bin/env node
+// Offline-safe wrapper around visual-explainer's kit/render.mjs.
+// Disables executable model blocks, strips Google Fonts, and injects an offline CSP.
+'use strict';
+
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const { pathToFileURL } = require('node:url');
+
+const OFFLINE_CSP =
+  `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none';">`;
+
+function usage() {
+  console.error('usage: ve-render <input.src.html> [-o <output.html>] [--open]');
+}
+
+function parseArgs(argv) {
+  let input = null;
+  let output = null;
+  let open = false;
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '-h' || a === '--help') {
+      usage();
+      process.exit(0);
+    } else if (a === '--open') {
+      open = true;
+    } else if (a === '-o' || a === '--output') {
+      output = argv[++i];
+      if (!output) {
+        console.error(`ve-render: ${a} requires a path`);
+        process.exit(2);
+      }
+    } else if (a.startsWith('-')) {
+      console.error(`ve-render: unknown flag ${a}`);
+      usage();
+      process.exit(2);
+    } else if (!input) {
+      input = a;
+    } else {
+      console.error(`ve-render: unexpected argument ${a}`);
+      usage();
+      process.exit(2);
+    }
+  }
+  if (!input) {
+    usage();
+    process.exit(2);
+  }
+  return { input, output, open };
+}
+
+function defaultOutputPath(inputPath) {
+  const base = path.basename(inputPath);
+  const outName = /\.src\.html?$/i.test(base)
+    ? base.replace(/\.src(\.html?)$/i, '$1')
+    : base.replace(/\.html?$/i, '') + '.html';
+  const envDir = process.env.VISUAL_EXPLAINER_OUTPUT_DIR?.trim();
+  const dir = envDir || path.join(os.homedir(), '.agents', 'diagrams');
+  return path.join(dir, outName);
+}
+
+function hardenOfflineHtml(html) {
+  // Strip Google Fonts external preconnect/stylesheet links injected by renderPage.
+  let out = html.replace(/<link\b[^>]*\bhref=["']https?:\/\/fonts\.(?:googleapis|gstatic)\.com[^"']*["'][^>]*>\r?\n?/gi, '');
+  // Replace any existing CSP meta to avoid duplicate policies, then place strict offline CSP in <head>.
+  out = out.replace(/<meta\b[^>]*\bhttp-equiv=["']Content-Security-Policy["'][^>]*>\r?\n?/gi, '');
+  if (/<meta\b[^>]*\bname=["']viewport["'][^>]*>/i.test(out)) {
+    out = out.replace(/<meta\b[^>]*\bname=["']viewport["'][^>]*>/i, (m) => `${m}\n${OFFLINE_CSP}`);
+  } else if (/<head[^>]*>/i.test(out)) {
+    out = out.replace(/<head[^>]*>/i, (m) => `${m}\n${OFFLINE_CSP}`);
+  }
+  return out;
+}
+
+function openInBrowser(filePath) {
+  const [cmd, args] =
+    process.platform === 'darwin'
+      ? ['open', [filePath]]
+      : process.platform === 'win32'
+        ? ['cmd', ['/c', 'start', '', filePath]]
+        : ['xdg-open', [filePath]];
+  spawn(cmd, args, { detached: true, stdio: 'ignore' }).unref();
+}
+
+(async () => {
+  const { input, output, open } = parseArgs(process.argv.slice(2));
+  const kitPath =
+    process.env.VISUAL_EXPLAINER_KIT?.trim() ||
+    path.join(
+      os.homedir(),
+      '.pi/agent/git/github.com/nicobailon/visual-explainer/plugins/visual-explainer/kit/render.mjs',
+    );
+  if (!fs.existsSync(kitPath)) {
+    console.error(`ve-render: visual-explainer kit renderer not found at ${kitPath}`);
+    process.exit(1);
+  }
+  if (!fs.existsSync(input)) {
+    console.error(`ve-render: input file not found: ${input}`);
+    process.exit(1);
+  }
+
+  const { renderPage, prepareRenderedHtml, reportLine } = await import(pathToFileURL(kitPath).href);
+  const source = fs.readFileSync(input, 'utf8');
+  const result = renderPage(source, { models: false, sendBack: false });
+
+  for (const w of result.warnings) console.error(`warn: ${w}`);
+  for (const e of result.errors) console.error(`error: ${e}`);
+  if (result.errors.length > 0) {
+    console.error(`ve-render: failed with ${result.errors.length} error(s); nothing written`);
+    process.exit(1);
+  }
+
+  const outPath = path.resolve(output || defaultOutputPath(input));
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  const prepared = result.kit ? prepareRenderedHtml(result.html) : result.html;
+  const hardened = hardenOfflineHtml(prepared);
+
+  const tmp = `${outPath}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, hardened, 'utf8');
+  fs.renameSync(tmp, outPath);
+
+  console.log(`${outPath}  ${result.report ? reportLine(result.report) : 'written'}`);
+  if (open) openInBrowser(outPath);
+})().catch((err) => {
+  console.error(`ve-render: ${err?.stack || err}`);
+  process.exit(1);
+});

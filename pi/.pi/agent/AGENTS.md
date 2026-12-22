@@ -193,6 +193,7 @@ Your normal reply prose, headings, lists, tables, or code.
 - Create or edit in VS Code, or via CLI: `drawio -x -f svg -e -o docs/diagrams/<name>.drawio.svg <name>.drawio`. The `-e` flag embeds the source; without it the SVG is not re-editable.
 - Fallback when a plain image file is required (e.g. Marp decks): keep the `.drawio`/`.mmd` source next to the rendered image and export with the `drawio` CLI (see the `export-drawio-diagrams-as-images-via-cli` skill).
 - Check the rendered diagram in GitHub light and dark mode before merging.
+- For local HTML explanations outside committed repo docs, use linear `data-register="paper"` pages with auto-sized Mermaid or CSS figures rendered via `ve-render` (see `present-with-visual-explainer`).
 
 ## Email Drafts
 

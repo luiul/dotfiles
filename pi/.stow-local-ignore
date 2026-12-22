@@ -14,3 +14,4 @@ settings.json
 mcp-adapter.json
 pi-blackhole-config.json
 \.stow-local-ignore
+^/[^/]+\.md$

@@ -27,9 +27,8 @@
     },
     "~/.pi/agent/packages/pi-hermes-memory/0.10.0-evidence-v2",
     "npm:pi-blackhole",
-    "npm:@plannotator/pi-extension",
     {
-      "source": "git:github.com/nicobailon/visual-explainer@9d5f880b7e8e0a9a80c890b8e1bb6918b68481ad",
+      "source": "git:github.com/nicobailon/visual-explainer@916b21212eac7ed002d00ef5dd12695099775521",
       "extensions": []
     },
     "~/projects/personal/pi-extensions"

@@ -24,27 +24,27 @@ const check = (name, fn) => { fn(); checks++; console.log('PASS ' + name); };
 const zen = extSource('test-zen-live.mjs');
 const zenGuard = between(zen, 'const repo =', 'const owned =');
 const setupGuard = between(source('bench-pi-setup.mjs'), 'const version =', 'const contextMode =');
-for (const version of ['1.10.0', '1.9.0', '1.9.2']) {
+for (const version of ['1.11.0', '1.9.0', '1.9.2']) {
   for (const [name, code] of [['Zen', zenGuard], ['setup benchmark', setupGuard]]) {
-    check(`${name} ${version === '1.10.0' ? 'accepts' : 'rejects'} Pi ${version}`, () => {
+    check(`${name} ${version === '1.11.0' ? 'accepts' : 'rejects'} Pi ${version}`, () => {
       const run = () => runInNewContext(code.replaceAll('import.meta.url', JSON.stringify(pathToFileURL(join(extScripts, 'test-zen-live.mjs')).href)), {
         assert, join, dirname, resolve, fileURLToPath, homedir,
         readFileSync: () => version, process: { env: {}, versions: {} },
       });
-      if (version === '1.10.0') run(); else assert.throws(run, /verify/i);
+      if (version === '1.11.0') run(); else assert.throws(run, /verify/i);
     });
   }
 }
 const fixtureGuard = between(extSource('fixtures/zen-live.ts'), 'const componentPath =', 'const { ToolExecutionComponent }')
   .replace('process.env.ZEN_LIVE_TOOL_COMPONENT!', 'process.env.ZEN_LIVE_TOOL_COMPONENT');
-for (const version of ['1.10.0', '1.9.2']) {
+for (const version of ['1.11.0', '1.9.2']) {
   check(`Zen probe checks the selected package version ${version}`, () => {
     const run = () => runInNewContext(fixtureGuard, {
       assert, join, dirname,
       process: { env: { ZEN_LIVE_TOOL_COMPONENT: '/fixture/dist/modes/interactive/components/tool-execution.js' } },
       readFileSync: () => JSON.stringify({ version }),
     });
-    if (version === '1.10.0') run(); else assert.throws(run, /1\.10\.0/);
+    if (version === '1.11.0') run(); else assert.throws(run, /1\.11\.0/);
   });
 }
 

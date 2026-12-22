@@ -13,7 +13,7 @@
   "enableAnalytics": false,
   "quietStartup": true,
   "fullscreenCopyOnSelect": false,
-  "lastChangelogVersion": "1.10.0",
+  "lastChangelogVersion": "1.11.0",
   "theme": "dark",
   "outputPad": 0,
   "packages": [
@@ -55,10 +55,10 @@
   "tuiMode": "fullscreen",
   "hideThinkingBlock": true,
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.26.3",
-    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
+    "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.27.0",
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.49.0",
     "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1",
-    "{\"source\":\"npm:pi-blackhole\",\"scope\":\"user\"}": "0.5.20",
+    "{\"source\":\"npm:pi-blackhole\",\"scope\":\"user\"}": "0.6.0",
     "{\"source\":\"~/projects/personal/pi-extensions\",\"scope\":\"user\"}": "0.1.0"
   },
   "radiusIntroShown": true

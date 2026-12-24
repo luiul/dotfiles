@@ -77,6 +77,14 @@ pi-extensions-upgrade() {
 pi-bolt-upgrade() {
 	emulate -L zsh
 	command -v pi-bolt &>/dev/null || { print -P "%F{red}✗%f pi-bolt not found"; return 1 }
+	if (( ${@[(Ie)--help]} || ${@[(Ie)-h]} )); then
+		pi-bolt update "$@"
+		return
+	fi
+	if (( $# == 1 )) && [[ "$1" == --models ]]; then
+		pi-bolt update --models
+		return
+	fi
 	local update_exit=0 patch_exit=0
 	pi-bolt update "$@" || update_exit=$?
 	# A partial --all or --extensions update can replace context-mode before failing.

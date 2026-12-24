@@ -99,4 +99,20 @@ pi-bolt-upgrade >/dev/null 2>&1 || result=$?
 ! grep -q '^pi-bolt compile$' "$CALL_LOG"
 print 'PASS pi-bolt-upgrade patch failure skips compile'
 unset MOCK_NODE_EXIT
+: > "$CALL_LOG"
+pi-bolt-upgrade --help >/dev/null
+[[ $(wc -l < "$CALL_LOG" | tr -d ' ') == 1 ]]
+[[ "$(sed -n '1p' "$CALL_LOG")" == 'pi-bolt update --help' ]]
+print 'PASS pi-bolt-upgrade --help skips patch and compile'
+: > "$CALL_LOG"
+pi-bolt-upgrade --models >/dev/null
+[[ $(wc -l < "$CALL_LOG" | tr -d ' ') == 1 ]]
+[[ "$(sed -n '1p' "$CALL_LOG")" == 'pi-bolt update --models' ]]
+print 'PASS pi-bolt-upgrade --models skips patch and compile'
+: > "$CALL_LOG"
+pi-bolt-upgrade --models --all >/dev/null
+check_calls 4
+[[ "$(sed -n '1p' "$CALL_LOG")" == 'pi-bolt update --models --all' ]]
+[[ "$(sed -n '4p' "$CALL_LOG")" == 'pi-bolt compile' ]]
+print 'PASS pi-bolt-upgrade --models --all still patches and compiles'
 print 'ALL PASS resource update hooks'

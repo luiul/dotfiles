@@ -424,3 +424,6 @@ if (( $+commands[hunk] )); then
     fi
   fi
 fi
+
+# opencode
+export PATH=/Users/luis.aceituno/.opencode/bin:$PATH

@@ -1,0 +1,612 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "google-vertex/gemini-helium",
+  "providers": {
+    "google-vertex": {
+      "settings": {
+        "project": "opsdap-automations",
+        "location": "global"
+      },
+      "models": {
+        "gemini-helium": {
+          "name": "Daily | Fast coding, vision and docs",
+          "package": "@opencode/ai/providers/google-vertex/gemini",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["minimal", "low", "medium", "high", "xhigh"]
+            }
+          },
+          "cost": {
+            "input": 1.5,
+            "output": 7.5,
+            "cache": {
+              "read": 0.075,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          }
+        }
+      }
+    },
+    "ai-model-router": {
+      "name": "AI Model Router",
+      "env": ["AI_MODEL_ROUTER_API_KEY"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "https://ai-model-router-api.eu.foundations.prod.int.hellofresh.io/v1" },
+      "discovery": { "format": "litellm" },
+      "models": {
+        "Fast": {
+          "name": "Fast",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": { "supported": false }
+          },
+          "compatibility": { "reasoningField": "reasoning_content" },
+          "cost": {
+            "input": 0.5,
+            "output": 2,
+            "cache": {
+              "read": 0.01,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 262144
+          }
+        },
+        "Smart": {
+          "name": "Smart",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "temperature": false,
+            "reasoning": { "supported": false }
+          },
+          "cost": [
+            {
+              "input": 1,
+              "output": 5,
+              "cache": {
+                "read": 0.05,
+                "write": 1.25
+              }
+            },
+            {
+              "tier": {
+                "type": "context",
+                "size": 272000
+              },
+              "input": 2,
+              "output": 7.5,
+              "cache": {
+                "read": 0.1,
+                "write": 2.5
+              }
+            }
+          ],
+          "limit": {
+            "context": 922000,
+            "output": 128000
+          }
+        },
+        "Heavy": {
+          "name": "Heavy",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "temperature": false,
+            "reasoning": { "supported": false }
+          },
+          "compatibility": { "reasoningField": "reasoning" },
+          "cost": {
+            "input": 2.2,
+            "output": 11,
+            "cache": {
+              "read": 0.11,
+              "write": 2.75
+            }
+          },
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          }
+        },
+        "SuperHeavy": {
+          "name": "SuperHeavy",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "pdf"],
+            "output": ["text"],
+            "temperature": false,
+            "reasoning": { "supported": false }
+          },
+          "compatibility": { "reasoningField": "reasoning" },
+          "cost": {
+            "input": 4,
+            "output": 20,
+            "cache": {
+              "read": 0.1,
+              "write": 5
+            }
+          },
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          }
+        },
+        "Claude Fable 5.2": {
+          "name": "Claude Fable 5.2",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "pdf"],
+            "output": ["text"],
+            "temperature": false,
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high", "xhigh", "max"]
+            }
+          },
+          "compatibility": { "reasoningField": "reasoning" },
+          "cost": {
+            "input": 4,
+            "output": 20,
+            "cache": {
+              "read": 0.1,
+              "write": 5
+            }
+          },
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          }
+        },
+        "Claude Haiku 5.5": {
+          "name": "Claude Haiku 5.5",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "temperature": false,
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high", "xhigh", "max"]
+            }
+          },
+          "compatibility": { "reasoningField": "reasoning" },
+          "cost": [
+            {
+              "input": 0.11,
+              "output": 0.55,
+              "cache": {
+                "read": 0.011,
+                "write": 0.1375
+              }
+            },
+            {
+              "tier": {
+                "type": "context",
+                "size": 100000
+              },
+              "input": 0.55,
+              "output": 2.75,
+              "cache": {
+                "read": 0.055,
+                "write": 0.6875
+              }
+            }
+          ],
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          }
+        },
+        "Claude Opus 5.5": {
+          "name": "Claude Opus 5.5",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "temperature": false,
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high", "xhigh", "max"]
+            }
+          },
+          "compatibility": { "reasoningField": "reasoning" },
+          "cost": {
+            "input": 2.2,
+            "output": 11,
+            "cache": {
+              "read": 0.11,
+              "write": 2.75
+            }
+          },
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          }
+        },
+        "Claude Sonnet 5.5": {
+          "name": "Craft | Writing, UI and \u003e272k context",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "temperature": false,
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high", "xhigh", "max"]
+            }
+          },
+          "compatibility": { "reasoningField": "reasoning" },
+          "cost": {
+            "input": 1,
+            "output": 5,
+            "cache": {
+              "read": 0.05,
+              "write": 1.25
+            }
+          },
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          }
+        },
+        "DeepSeek V4 Flash": {
+          "name": "DeepSeek V4 Flash",
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["none", "low", "high", "max"]
+            }
+          },
+          "compatibility": { "reasoningField": "reasoning_content" },
+          "cost": {
+            "input": 0.13,
+            "output": 0.26,
+            "cache": {
+              "read": 0.028,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 262144
+          }
+        },
+        "DeepSeek V4 Pro": {
+          "name": "DeepSeek V4 Pro",
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["none", "low", "high", "max"]
+            }
+          },
+          "compatibility": { "reasoningField": "reasoning_content" },
+          "cost": {
+            "input": 1.32,
+            "output": 3.96,
+            "cache": {
+              "read": 0.132,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 262144
+          }
+        },
+        "DeepSeek V4.1 Flash": {
+          "name": "Budget | Fast router loops and images",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["none", "low", "high", "max"]
+            }
+          },
+          "compatibility": { "reasoningField": "reasoning_content" },
+          "cost": {
+            "input": 0.25,
+            "output": 1,
+            "cache": {
+              "read": 0.005,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 262144
+          }
+        },
+        "GLM 5.3": {
+          "name": "GLM 5.3",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "high", "max"]
+            }
+          },
+          "compatibility": { "reasoningField": "reasoning_content" },
+          "cost": {
+            "input": 1.4,
+            "output": 4.4,
+            "cache": {
+              "read": 0.14,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 262144
+          }
+        },
+        "GLM 5.3 Flash": {
+          "name": "GLM 5.3 Flash",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "high", "max"]
+            }
+          },
+          "compatibility": { "reasoningField": "reasoning_content" },
+          "cost": {
+            "input": 0.15,
+            "output": 0.5,
+            "cache": {
+              "read": 0.03,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 262144
+          }
+        },
+        "GPT-6 Luna": {
+          "name": "GPT-6 Luna",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "temperature": false,
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high", "xhigh"]
+            }
+          },
+          "cost": {
+            "input": 0.1,
+            "output": 0.5,
+            "cache": {
+              "read": 0.01,
+              "write": 0.125
+            }
+          },
+          "limit": {
+            "context": 922000,
+            "output": 128000
+          }
+        },
+        "GPT-6.1 Sol": {
+          "name": "GPT-6.1 Sol",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "temperature": false,
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high", "xhigh"]
+            }
+          },
+          "cost": {
+            "input": 2,
+            "output": 10,
+            "cache": {
+              "read": 0.1,
+              "write": 2.5
+            }
+          },
+          "limit": {
+            "context": 922000,
+            "output": 128000
+          }
+        },
+        "GPT-6.1 Terra": {
+          "name": "GPT-6.1 Terra",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "temperature": false,
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high", "xhigh"]
+            }
+          },
+          "cost": [
+            {
+              "input": 1,
+              "output": 5,
+              "cache": {
+                "read": 0.05,
+                "write": 1.25
+              }
+            },
+            {
+              "tier": {
+                "type": "context",
+                "size": 272000
+              },
+              "input": 2,
+              "output": 7.5,
+              "cache": {
+                "read": 0.1,
+                "write": 2.5
+              }
+            }
+          ],
+          "limit": {
+            "context": 922000,
+            "output": 128000
+          }
+        },
+        "GPT-6.2 Astra": {
+          "name": "GPT-6.2 Astra",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "temperature": false,
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high", "xhigh"]
+            }
+          },
+          "cost": [
+            {
+              "input": 4,
+              "output": 20,
+              "cache": {
+                "read": 0.2,
+                "write": 5
+              }
+            },
+            {
+              "tier": {
+                "type": "context",
+                "size": 272000
+              },
+              "input": 8,
+              "output": 30,
+              "cache": {
+                "read": 0.4,
+                "write": 10
+              }
+            }
+          ],
+          "limit": {
+            "context": 922000,
+            "output": 128000
+          }
+        },
+        "GPT-6.2 Sol": {
+          "name": "Review | OpenAI second opinions",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "temperature": false,
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high", "xhigh"]
+            }
+          },
+          "cost": [
+            {
+              "input": 1,
+              "output": 5,
+              "cache": {
+                "read": 0.05,
+                "write": 1.25
+              }
+            },
+            {
+              "tier": {
+                "type": "context",
+                "size": 272000
+              },
+              "input": 2,
+              "output": 7.5,
+              "cache": {
+                "read": 0.1,
+                "write": 2.5
+              }
+            }
+          ],
+          "limit": {
+            "context": 922000,
+            "output": 128000
+          }
+        },
+        "Kimi K3": {
+          "name": "Kimi K3",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["none", "low", "high", "max"]
+            }
+          },
+          "compatibility": { "reasoningField": "reasoning_content" },
+          "cost": {
+            "input": 3,
+            "output": 15,
+            "cache": {
+              "read": 0.3,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 262144
+          }
+        },
+        "Kimi K3.1 Pro": {
+          "name": "Kimi K3.1 Pro",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["none", "low", "high", "max"]
+            }
+          },
+          "compatibility": { "reasoningField": "reasoning_content" },
+          "cost": {
+            "input": 2,
+            "output": 10,
+            "cache": {
+              "read": 0.2,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1000000,
+            "output": 262144
+          }
+        }
+      }
+    }
+  }
+}

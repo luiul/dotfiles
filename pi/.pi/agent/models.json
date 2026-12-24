@@ -9,34 +9,34 @@
           "reasoning": true,
           "input": ["text", "image"],
           "cost": {
-            "input": 1.5,
-            "output": 7.5,
             "cacheRead": 0.075,
-            "cacheWrite": 0
+            "cacheWrite": 0,
+            "input": 1.5,
+            "output": 7.5
           },
           "contextWindow": 1048576,
           "maxTokens": 65536,
           "thinkingLevelMap": {
-            "off": null,
-            "minimal": "minimal",
-            "low": "low",
-            "medium": "medium",
             "high": "high",
-            "xhigh": "xhigh",
-            "max": null
+            "low": "low",
+            "max": null,
+            "medium": "medium",
+            "minimal": "minimal",
+            "off": null,
+            "xhigh": "xhigh"
           },
           "compat": {
-            "thinkingConfig": "level",
             "requiresToolCallId": true,
-            "supportsStrictMode": true
+            "supportsStrictMode": true,
+            "thinkingConfig": "level"
           },
           "inputLimits": {
             "images": {
               "resize": {
-                "maxWidth": 2000,
-                "maxHeight": 2000,
+                "jpegQuality": 80,
                 "maxBytes": 4718592,
-                "jpegQuality": 80
+                "maxHeight": 2000,
+                "maxWidth": 2000
               }
             }
           }
@@ -170,9 +170,9 @@
           "reasoning": true,
           "input": ["text", "image"],
           "cost": {
-            "input": 0.3,
-            "output": 1.2,
-            "cacheRead": 0.007,
+            "input": 0.25,
+            "output": 1,
+            "cacheRead": 0.005,
             "cacheWrite": 0
           },
           "contextWindow": 1048576,
@@ -182,9 +182,9 @@
           "id": "Fast",
           "input": ["text", "image"],
           "cost": {
-            "input": 0.6,
-            "output": 2.4,
-            "cacheRead": 0.014,
+            "input": 0.5,
+            "output": 2,
+            "cacheRead": 0.01,
             "cacheWrite": 0
           },
           "contextWindow": 1048576,
@@ -257,8 +257,8 @@
               }
             ]
           },
-          "contextWindow": 1000000,
-          "maxTokens": 131072
+          "contextWindow": 922000,
+          "maxTokens": 128000
         },
         {
           "id": "GPT-6.1 Terra",
@@ -310,17 +310,17 @@
           "reasoning": true,
           "input": ["text", "image"],
           "cost": {
-            "input": 2,
-            "output": 10,
-            "cacheRead": 0.1,
-            "cacheWrite": 2.5,
+            "input": 1,
+            "output": 5,
+            "cacheRead": 0.05,
+            "cacheWrite": 1.25,
             "tiers": [
               {
                 "inputTokensAbove": 272000,
-                "input": 4,
-                "output": 15,
-                "cacheRead": 0.2,
-                "cacheWrite": 5
+                "input": 2,
+                "output": 7.5,
+                "cacheRead": 0.1,
+                "cacheWrite": 2.5
               }
             ]
           },
@@ -369,17 +369,17 @@
           "id": "Smart",
           "input": ["text", "image"],
           "cost": {
-            "input": 2,
-            "output": 10,
-            "cacheRead": 0.1,
-            "cacheWrite": 2.5,
+            "input": 1,
+            "output": 5,
+            "cacheRead": 0.05,
+            "cacheWrite": 1.25,
             "tiers": [
               {
                 "inputTokensAbove": 272000,
-                "input": 4,
-                "output": 15,
-                "cacheRead": 0.2,
-                "cacheWrite": 5
+                "input": 2,
+                "output": 7.5,
+                "cacheRead": 0.1,
+                "cacheWrite": 2.5
               }
             ]
           },

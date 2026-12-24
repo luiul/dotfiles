@@ -17,31 +17,18 @@ The router uses `AI_MODEL_ROUTER_API_KEY` (environment or the gitignored `.env`)
 
 ## Supported providers
 
-The managed Pi runtime permits only `ai-model-router` and native `google-vertex`. The version-checked patch filters providers before catalog refresh and registry composition. Config, cached catalogs, and provider extensions cannot restore another provider. Both picker scopes, exact model lookup, and runtime-backed workers use that registry. Explicit SDK model overrides for another provider are rejected. Excluded provider registrations are ignored before reading their config or running refresh hooks. This lets Pi's optional built-in extensions load without restoring their providers or failing startup.
+This setup uses `ai-model-router` and native `google-vertex` through configuration (`models.json` and `settings.json`), with no runtime provider-allowlist patch. Unconfigured built-in providers (such as `amazon-bedrock`) can appear in `--list-models` and the all-models picker scope (Tab).
 
-Direct provider overrides, region maps, and shell helpers remain retired. Router routes keep their upstream metadata, regardless of the router's backing service. Historical sessions and spend records remain unchanged. An old saved provider selection falls back through Pi's normal model restoration, without deleting history. Shared AWS access and credentials are not changed.
-
-The reviewed patch targets Pi 1.11.0, six source and bundled runtime files, and the managed launcher. The patched managed launcher checks those files before starting Pi. An unknown version or changed file blocks startup before model discovery. This detects a package reinstall only while the launcher guard remains installed. A core update can replace both the runtime and launcher, so a successful startup does not prove the policy is active. After an update, review compatibility, run `pi-providers-patch`, and verify with `node ~/dotfiles/scripts/patch-pi-providers.mjs --check`. A new Pi version needs new source review, hashes and tests; do not bypass a remaining guard to start it. Restart existing Pi sessions after deployment. `/reload` cannot replace core modules already loaded in memory.
+Direct provider overrides, region maps, and shell helpers remain retired. Router routes keep their upstream metadata, regardless of the router's backing service. Historical sessions and spend records remain unchanged. Shared AWS access and credentials are not changed.
 
 Maintenance commands from this repo:
 
 ```sh
-node scripts/patch-pi-providers.mjs --check
-node scripts/patch-pi-providers.mjs --apply
-node scripts/patch-pi-providers.mjs --restore
-node --test scripts/test-pi-provider-allowlist.mjs
-PI_PROVIDER_LIVE_TEST=1 node --test scripts/test-pi-provider-allowlist.mjs
 zsh -f scripts/test-pi-resource-hooks.zsh
 node scripts/test-retired-bedrock.mjs
 ```
 
-The default runtime suite uses private files, a local HTTP server and a private Rex terminal. Put the installed Rex CLI on the test process's `PATH`. The optional `PI_PROVIDER_LIVE_TEST=1` check makes bounded router and native Vertex calls using read-only live auth and a private model config. It verifies a read-tool call and nonzero cache reads on a warm request for each provider. It does not write live settings or auth.
-
-Keep Pi stopped during patch maintenance and do not overlap it with the managed updater. The patcher takes the managed updater's lock when it targets a managed release. It checks each file again before replacement, but this is not an atomic compare-and-swap against an unrelated editor. `--apply` checks all inputs and transformed syntax before writing. Approved hashes permit recovery from a recognized mixed state. Each file replacement is atomic; a process kill during a multi-file update can leave a partial patch and an explicit lock. Keep Pi stopped, inspect the affected files and lock, then recover through the maintenance command. Do not remove an unverified lock. Handled failures restore the bytes changed by that invocation. `--restore` returns the reviewed package and launcher bytes; it removes the provider policy, so use it only for an approved rollback.
-
-The check covers the managed CLI, RPC entry point and SDK modules in the reviewed Pi installation. It is a setup policy, not a security sandbox. Other installations, low-level direct API clients, malicious trusted extensions and modified launcher paths are outside that boundary. The upstream package still ships other providers and reference docs; the patch does not erase third-party source or historical records. Tests do not change real auth or settings files.
-
-Run `node scripts/test-retired-bedrock.mjs` after updating projections or model roles. It rejects retired config and helpers while checking that router and Vertex remain configured. The runtime suite separately checks exclusion before fetching and selection. Track the original implementation at https://github.com/luiul/dotfiles/issues/115 and Pi 1.8.0 compatibility at https://github.com/luiul/dotfiles/issues/119.
+Run `node scripts/test-retired-bedrock.mjs` after updating projections or model roles. It checks retired config and helpers only (not runtime provider lists) and confirms that router and Vertex remain configured. Historical allowlist decisions remain in git history and in https://github.com/luiul/dotfiles/issues/115 and https://github.com/luiul/dotfiles/issues/119.
 
 ## History
 

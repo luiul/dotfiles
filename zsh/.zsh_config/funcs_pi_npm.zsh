@@ -54,15 +54,6 @@ pi-resources-patch() {
 	command node "$patcher" --check --package-dir "$PI_NPM_DIR/node_modules/context-mode"
 }
 
-# Apply and verify the reviewed core provider policy after Pi installs or updates.
-# The managed launcher then refuses an unpatched or unreviewed release.
-pi-providers-patch() {
-	emulate -L zsh
-	local patcher="$HOME/dotfiles/scripts/patch-pi-providers.mjs"
-	command node "$patcher" --apply || return
-	command node "$patcher" --check
-}
-
 # Update pi's extensions, then immediately audit-fix the result -- the
 # single command for the `pi update --extensions` -> vulnerabilities ->
 # fix loop that previously required knowing to cd into ~/.pi/agent/npm.
@@ -79,4 +70,21 @@ pi-extensions-upgrade() {
 		return "$update_exit"
 	fi
 	pi-extensions-audit-fix
+}
+
+# Update Pi-Bolt, keep the context-mode patch applied, and recompile extensions.
+# Usage: pi-bolt-upgrade [pi-bolt update args...]
+pi-bolt-upgrade() {
+	emulate -L zsh
+	command -v pi-bolt &>/dev/null || { print -P "%F{red}✗%f pi-bolt not found"; return 1 }
+	local update_exit=0 patch_exit=0
+	pi-bolt update "$@" || update_exit=$?
+	# A partial --all or --extensions update can replace context-mode before failing.
+	pi-resources-patch || patch_exit=$?
+	if (( update_exit != 0 )); then
+		(( patch_exit == 0 )) || print -u2 -- "Resource patch recovery also failed ($patch_exit). ctx tools remain blocked."
+		return "$update_exit"
+	fi
+	(( patch_exit == 0 )) || return "$patch_exit"
+	pi-bolt compile
 }

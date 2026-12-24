@@ -12,6 +12,16 @@ for name in pi npm node; do
 	printf '#!/bin/sh\nprintf "%%s\\n" "%s $*" >> "$CALL_LOG"\nexit "${MOCK_%s_EXIT:-0}"\n' "$name" "${name:u}" > "$work/bin/$name"
 	chmod 700 "$work/bin/$name"
 done
+cat > "$work/bin/pi-bolt" <<'EOF'
+#!/bin/sh
+printf "pi-bolt %s\n" "$*" >> "$CALL_LOG"
+case "${1:-}" in
+	update) exit "${MOCK_PI_BOLT_UPDATE_EXIT:-0}" ;;
+	compile) exit "${MOCK_PI_BOLT_COMPILE_EXIT:-0}" ;;
+esac
+exit 0
+EOF
+chmod 700 "$work/bin/pi-bolt"
 export PATH="$work/bin:$PATH"
 source "$root/zsh/.zsh_config/funcs_pi_npm.zsh"
 check_calls() {
@@ -65,18 +75,28 @@ pi-extensions-upgrade >/dev/null 2>&1 || result=$?
 [[ "$result" == 5 ]]
 check_calls 4
 print 'PASS verification failure blocks success'
-print 'ALL PASS resource update hooks'
+printf '#!/bin/sh\nprintf "node %%s\\n" "$*" >> "$CALL_LOG"\nexit "${MOCK_NODE_EXIT:-0}"\n' > "$work/bin/node"
 : > "$CALL_LOG"
-printf '#!/bin/sh\nprintf "node %%s\\n" "$*" >> "$CALL_LOG"\n' > "$work/bin/node"
-pi-providers-patch >/dev/null
-[[ $(wc -l < "$CALL_LOG" | tr -d ' ') == 2 ]]
-grep -q '^node .*patch-pi-providers.mjs --apply$' "$CALL_LOG"
-grep -q '^node .*patch-pi-providers.mjs --check$' "$CALL_LOG"
-print 'PASS provider policy maintenance applies then verifies'
-printf '#!/bin/sh\nprintf "node %%s\\n" "$*" >> "$CALL_LOG"\nexit 6\n' > "$work/bin/node"
+pi-bolt-upgrade --all >/dev/null
+check_calls 4
+[[ "$(sed -n '1p' "$CALL_LOG")" == 'pi-bolt update --all' ]]
+[[ "$(sed -n '4p' "$CALL_LOG")" == 'pi-bolt compile' ]]
+print 'PASS pi-bolt-upgrade updates, verifies patch, then compiles'
 : > "$CALL_LOG"
+export MOCK_PI_BOLT_UPDATE_EXIT=7
 result=0
-pi-providers-patch >/dev/null 2>&1 || result=$?
-[[ "$result" == 6 ]]
-[[ $(wc -l < "$CALL_LOG" | tr -d ' ') == 1 ]]
-print 'PASS provider patch failure stops maintenance'
+pi-bolt-upgrade --all >/dev/null 2>&1 || result=$?
+[[ "$result" == 7 ]]
+check_calls 3
+! grep -q '^pi-bolt compile$' "$CALL_LOG"
+print 'PASS pi-bolt-upgrade failed update recovers patch and skips compile'
+unset MOCK_PI_BOLT_UPDATE_EXIT
+: > "$CALL_LOG"
+export MOCK_NODE_EXIT=8
+result=0
+pi-bolt-upgrade >/dev/null 2>&1 || result=$?
+[[ "$result" == 8 ]]
+! grep -q '^pi-bolt compile$' "$CALL_LOG"
+print 'PASS pi-bolt-upgrade patch failure skips compile'
+unset MOCK_NODE_EXIT
+print 'ALL PASS resource update hooks'

@@ -7,7 +7,8 @@ rex.action{
     local modes = rex.block.call(terminal, "modes", {})
     local foreground = process and process.foreground
     local name = foreground and foreground.argv0
-    local pi = name and name:match("([^/]+)$") == "pi"
+    local base = name and name:match("([^/]+)$")
+    local pi = base == "pi" or base == "pi-bolt"
     local mouse = false
     if modes and modes.screen == "alternate" then
       for _, mode in ipairs(modes.modes or {}) do

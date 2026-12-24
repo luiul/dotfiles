@@ -31,9 +31,13 @@ try {
     end
     local alt_mouse = {screen="alternate", modes={{name="mouse_format_sgr", set=true}}}
     local pi = {foreground={argv0="pi"}}
+    local pi_bolt = {foreground={argv0="pi-bolt"}}
     check("fullscreen pi", pi, alt_mouse, "pane.send_key", "ctrl+x")
     check("pi with path", {foreground={argv0="/bin/pi"}}, alt_mouse, "pane.send_key", "ctrl+x")
+    check("fullscreen pi-bolt", pi_bolt, alt_mouse, "pane.send_key", "ctrl+x")
+    check("pi-bolt with path", {foreground={argv0="/Users/test/.local/bin/pi-bolt"}}, alt_mouse, "pane.send_key", "ctrl+x")
     check("regular pi", pi, {screen="primary", modes=alt_mouse.modes}, "pane.copy")
+    check("regular pi-bolt", pi_bolt, {screen="primary", modes=alt_mouse.modes}, "pane.copy")
     check("pi without mouse", pi, {screen="alternate", modes={{name="mouse_format_sgr", set=false}}}, "pane.copy")
     check("other fullscreen program", {foreground={argv0="vim"}}, alt_mouse, "pane.copy")
     check("unknown process", {}, alt_mouse, "pane.copy")

@@ -26,3 +26,6 @@ alias borders-restart='brew services restart borders'
 
 # Coppice (path-based CLI for git worktrees, wraps wt)
 alias cop=coppice
+
+# Pi-Bolt (parallel native Pi binary)
+alias pb=pi-bolt

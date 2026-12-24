@@ -43,7 +43,8 @@
     "ai-model-router/DeepSeek V4.1 Flash": "high"
   },
   "extensions": [
-    "-builtin:mcp"
+    "-builtin:mcp",
+    "-builtin:llama.cpp"
   ],
   "tuiMode": "fullscreen",
   "hideThinkingBlock": true,

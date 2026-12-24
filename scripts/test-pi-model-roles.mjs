@@ -11,7 +11,6 @@ const dir = path.join(repo, 'pi/.pi/agent');
 const json = name => JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8'));
 const settings = json('settings.json');
 const models = json('models.json');
-const guide = json('model-guide.json');
 const router = models.providers['ai-model-router'];
 const vertex = models.providers['google-vertex'];
 
@@ -54,7 +53,6 @@ for (const [key, [role, thinking, description]] of Object.entries(roles)) {
   assert(model, `Missing ${key}`);
   assert.equal(model.name, role + ' | ' + description);
   assert.equal(settings.modelThinkingLevels[key], thinking);
-  assert(guide.models[key], `Missing model-guide evidence for ${key}`);
 }
 
 const helium = vertex.models.find(m => m.id === 'gemini-helium');
@@ -129,4 +127,4 @@ for (const role of ['observer', 'reflector', 'dropper']) {
   assert.equal(blackhole[role + 'Model'].id, 'DeepSeek V4 Flash');
   assert.equal(blackhole[role + 'FallbackModels'][0].id, 'GLM 5.3 Flash');
 }
-console.log('PASS four-model shortlist, gemini-helium high default, Pi 1.11.0 compat, unique roles, model-guide coverage and worker parity');
+console.log('PASS four-model shortlist, gemini-helium high default, Pi 1.11.0 compat, unique roles and worker parity');

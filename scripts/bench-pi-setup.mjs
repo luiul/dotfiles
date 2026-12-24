@@ -25,7 +25,7 @@ assert.equal(version, '1.11.0', 'Reverify the fixture before testing another Pi 
 const cli = join(homedir(), '.pi/agent/install/releases', version, 'node_modules/@earendil-works/pi-coding-agent/dist/cli.js');
 const contextMode = join(homedir(), '.pi/agent/npm/node_modules/context-mode');
 const root = mkdtempSync(join(tmpdir(), 'pi-setup-bench-'));
-const extensions = ['setup/router-image-cap.ts', 'zen.ts', 'session-title.ts', 'status-bar.ts', 'zsh-bang.ts', 'rtk.ts', 'close-status/index.ts', 'reply-card/index.ts', 'setup/gui-environment.ts', 'setup/scoped-agent-context.ts', 'filechanges.ts', 'code-blocks/index.ts', 'model-guide.ts', 'setup/resource-budget.ts'];
+const extensions = ['setup/router-image-cap.ts', 'zen.ts', 'session-title.ts', 'status-bar.ts', 'rtk.ts', 'close-status/index.ts', 'reply-card/index.ts', 'setup/gui-environment.ts', 'setup/scoped-agent-context.ts', 'filechanges.ts', 'code-blocks/index.ts', 'setup/resource-budget.ts'];
 const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex');
 function dependencyHashes(source) {
   const files = [];

@@ -8,13 +8,13 @@ Pi sessions and SDK agents own helpers and timers. A helper with a live owner is
 
 Package-managed worktree isolation is disabled. Its raw Git worktrees, automatic commits and forced cleanup bypass this setup's Worktrunk and review rules. Delegation stays available. Create an isolated checkout through `wt` when needed, then run the worker in that explicit checkout.
 
-`resource-budget.ts` supplies a 120-second default for `ctx_execute`, `ctx_execute_file`, and `ctx_batch_execute`. An explicit positive timeout can allow a longer build. Background execution needs an explicit timeout and a shutdown step. `background: true` is not permission to leave a server running after the task.
+`resource-budget.ts` supplies a 120-second default `timeoutMs` for `ctx_execute`. An explicit positive integer `timeoutMs` up to 600,000 ms (the upstream `context-mode` v2 cap) can allow a longer build. Background execution needs an explicit `timeoutMs` and a shutdown step. `background: true` is not permission to leave a server running after the task.
 
-The guard checks the installed context-mode resource patch against the reviewed hashes in `pi/.pi/agent/patches/context-mode/approved-files.json`. The patcher uses that same manifest. Changing installed files and their marker together does not approve new bytes. Missing or changed patch files block ctx tools instead of silently restoring unsafe execution. Bash and other tools remain available for recovery.
+The guard checks the installed `context-mode` package version and reviewed SHA-256 hashes in `pi/.pi/agent/patches/context-mode/approved-files.json`. Missing, wrong-version, or drifted files block `ctx_*` tools instead of silently running unverified code. Bash and other tools remain available for recovery.
 
-## Context-mode lifecycle patch
+## Context-mode lifecycle guard
 
-The patch supports context-mode `1.0.169`. The Pi package declaration pins that version. The patch script rejects other versions and unexpected source changes.
+`context-mode` `2.2.25` runs in-process inside Pi (no MCP bridge subprocess and no `ps` polling) with built-in `node:sqlite` (supported by managed Pi `1.12.0` on Node 26 and Pi-Bolt `1.7.3` on Bun `1.5.1`). Upstream natively handles POSIX process-group cleanup, pipe EOF drain bounds, abort cancellation via `ctx.signal`, and bounded `background: true` execution when `timeoutMs` is passed. No upstream files are patched.
 
 From the repository root:
 
@@ -24,11 +24,9 @@ node scripts/patch-context-mode.mjs --apply
 node scripts/patch-context-mode.mjs --restore
 ```
 
-The patch saves original files under a private cache directory before replacing them. It tracks child process groups, bounds omitted execution deadlines, and handles cancellation and failed startup. Cancelling one tool can reclaim its bridge and fail sibling calls on that bridge. The next call starts a new helper.
+All three commands verify `package.json` (`2.2.25`), the reviewed `pi/index.js` hash in `approved-files.json`, and upstream `SHA256SUMS` without modifying package files.
 
-Pi spawns its bridge directly. The bridge marks this ownership so the lifecycle guard can check its parent without launching `ps` every second. Other hosts keep their wrapper ancestry checks.
-
-`pi-resources-patch` reapplies and verifies the patch. `pi-extensions-upgrade` and `pi-extensions-audit-fix` run it after package changes, including failed update or audit attempts. A command can replace some files before it returns a failure. The wrapper preserves that failure and reports any recovery failure separately. A successful update is not reported as successful if patch restoration or verification fails. A direct `pi update --extensions`, reinstall, or forced audit fix can replace package files. Run `pi-resources-patch` afterwards, then `/reload` in an idle session. Do not edit installed package files by hand.
+`pi-resources-patch` runs this verification. `pi-extensions-upgrade`, `pi-extensions-audit-fix`, and `pi-bolt-upgrade` invoke it after package changes, including failed update or audit attempts. A successful update is not reported as successful if verification fails. Do not edit installed package files by hand.
 
 Existing sessions do not reload code automatically. Reload or restart them when their work is complete. Do not stop active sessions just to apply these changes.
 

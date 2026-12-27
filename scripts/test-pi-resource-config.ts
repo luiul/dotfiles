@@ -27,7 +27,7 @@ try {
 		assert.equal(config[key], expected); assert.equal(loaded[key], expected); console.log(`PASS installed parser ${key}=${expected}`);
 	}
 	const settings = JSON.parse(readFileSync(join(root, "settings.json"), "utf8"));
-	assert.ok(settings.packages.includes("npm:context-mode@1.0.169"));
+	assert.ok(settings.packages.includes("npm:context-mode@2.2.25"));
 	assert.ok(settings.extensions.includes("-builtin:mcp"));
 	const mcp = JSON.parse(readFileSync(join(root, "mcp-adapter.json"), "utf8"));
 	assert.equal(mcp.settings.idleTimeout, 10);

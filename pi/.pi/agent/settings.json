@@ -17,7 +17,7 @@
     "npm:@tintinweb/pi-subagents",
     "npm:pi-web-access",
     "npm:pi-mcp-adapter",
-    "npm:context-mode@1.0.169",
+    "npm:context-mode@2.2.25",
     {
       "source": "npm:pi-hermes-memory",
       "extensions": [],

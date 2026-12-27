@@ -3,7 +3,7 @@
   "private": true,
   "dependencies": {
     "@tintinweb/pi-subagents": "^0.27.0",
-    "context-mode": "1.0.169",
+    "context-mode": "2.2.25",
     "pi-blackhole": "^0.6.0",
     "pi-hermes-memory": "^0.14.2",
     "pi-mcp-adapter": "^7.0.1",
@@ -13,13 +13,6 @@
     "@modelcontextprotocol/client": "2.3.1",
     "@modelcontextprotocol/core": "2.3.1",
     "@modelcontextprotocol/sdk": "1.32.1",
-    "undici": "^8.12.3",
-    "context-mode": {
-      "zod": "^4.6.6"
-    }
-  },
-  "allowScripts": {
-    "better-sqlite3": true,
-    "context-mode": true
+    "undici": "^8.12.3"
   }
 }

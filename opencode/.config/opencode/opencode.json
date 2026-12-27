@@ -1,20 +1,368 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "google-vertex/gemini-helium",
+  "model": "vertex/gemini-helium",
+  "policies": [
+    {
+      "action": "provider.use",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "provider.use",
+      "resource": "vertex",
+      "effect": "allow"
+    },
+    {
+      "action": "provider.use",
+      "resource": "ai-model-router",
+      "effect": "allow"
+    }
+  ],
   "providers": {
-    "google-vertex": {
+    "vertex": {
+      "name": "Google Vertex",
       "settings": {
         "project": "opsdap-automations",
         "location": "global"
       },
       "models": {
+        "gemini-3-flash-preview": {
+          "name": "Gemini 3 Flash Preview",
+          "package": "@opencode/ai/providers/google-vertex/gemini",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "video", "audio", "pdf"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["minimal", "low", "medium", "high"]
+            }
+          },
+          "cost": {
+            "input": 0.5,
+            "output": 3,
+            "cache": {
+              "read": 0.05,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          }
+        },
+        "gemini-3.1-flash-lite": {
+          "name": "Gemini 3.1 Flash Lite",
+          "package": "@opencode/ai/providers/google-vertex/gemini",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "video", "audio", "pdf"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["minimal", "low", "medium", "high"]
+            }
+          },
+          "cost": {
+            "input": 0.25,
+            "output": 1.5,
+            "cache": {
+              "read": 0.025,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          }
+        },
+        "gemini-3.1-pro-preview": {
+          "name": "Gemini 3.1 Pro Preview",
+          "package": "@opencode/ai/providers/google-vertex/gemini",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "video", "audio", "pdf"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high"]
+            }
+          },
+          "cost": {
+            "input": 2,
+            "output": 12,
+            "cache": {
+              "read": 0.2,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          }
+        },
+        "gemini-3.1-pro-preview-customtools": {
+          "name": "Gemini 3.1 Pro Preview Custom Tools",
+          "package": "@opencode/ai/providers/google-vertex/gemini",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "video", "audio", "pdf"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high"]
+            }
+          },
+          "cost": {
+            "input": 2,
+            "output": 12,
+            "cache": {
+              "read": 0.2,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          }
+        },
+        "gemini-3.5-flash": {
+          "name": "Gemini 3.5 Flash",
+          "package": "@opencode/ai/providers/google-vertex/gemini",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "video", "audio", "pdf"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["minimal", "low", "medium", "high"]
+            }
+          },
+          "cost": {
+            "input": 1.5,
+            "output": 9,
+            "cache": {
+              "read": 0.15,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          }
+        },
+        "gemini-3.5-flash-lite": {
+          "name": "Gemini 3.5 Flash Lite",
+          "package": "@opencode/ai/providers/google-vertex/gemini",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "video", "audio", "pdf"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["minimal", "low", "medium", "high"]
+            }
+          },
+          "cost": {
+            "input": 0.3,
+            "output": 2.5,
+            "cache": {
+              "read": 0.03,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          }
+        },
+        "gemini-3.6-flash": {
+          "name": "Gemini 3.6 Flash",
+          "package": "@opencode/ai/providers/google-vertex/gemini",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "video", "audio", "pdf"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["minimal", "low", "medium", "high"]
+            }
+          },
+          "cost": {
+            "input": 1.5,
+            "output": 7.5,
+            "cache": {
+              "read": 0.15,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          }
+        },
+        "gemini-3.7-flash": {
+          "name": "Gemini 3.7 Flash",
+          "package": "@opencode/ai/providers/google-vertex/gemini",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "video", "audio", "pdf"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high"]
+            }
+          },
+          "cost": {
+            "input": 1.5,
+            "output": 7.5,
+            "cache": {
+              "read": 0.15,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          }
+        },
+        "gemini-3.8-flash": {
+          "name": "Gemini 3.8 Flash",
+          "package": "@opencode/ai/providers/google-vertex/gemini",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "video", "audio", "pdf"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high"]
+            }
+          },
+          "cost": {
+            "input": 1.5,
+            "output": 7.5,
+            "cache": {
+              "read": 0.15,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          }
+        },
+        "gemini-4-argon": {
+          "name": "Gemini 4 Argon",
+          "package": "@opencode/ai/providers/google-vertex/gemini",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "video", "audio", "pdf"],
+            "output": ["text"],
+            "temperature": false,
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high"]
+            }
+          },
+          "cost": {
+            "input": 4,
+            "output": 20,
+            "cache": {
+              "read": 0.2,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          }
+        },
+        "gemini-4-carbon": {
+          "name": "Gemini 4 Carbon",
+          "package": "@opencode/ai/providers/google-vertex/gemini",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "video", "audio", "pdf"],
+            "output": ["text"],
+            "temperature": false,
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high"]
+            }
+          },
+          "cost": {
+            "input": 4,
+            "output": 20,
+            "cache": {
+              "read": 0.2,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          }
+        },
+        "gemini-4-hydrogen": {
+          "name": "Gemini 4 Hydrogen",
+          "package": "@opencode/ai/providers/google-vertex/gemini",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "video", "audio", "pdf"],
+            "output": ["text"],
+            "temperature": false,
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high", "xhigh"]
+            }
+          },
+          "cost": {
+            "input": 1.5,
+            "output": 7.5,
+            "cache": {
+              "read": 0.075,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          }
+        },
+        "gemini-4-neon": {
+          "name": "Gemini 4 Neon",
+          "package": "@opencode/ai/providers/google-vertex/gemini",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "video", "audio", "pdf"],
+            "output": ["text"],
+            "temperature": false,
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high", "xhigh"]
+            }
+          },
+          "cost": {
+            "input": 3,
+            "output": 15,
+            "cache": {
+              "read": 0.15,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          }
+        },
         "gemini-helium": {
-          "name": "Daily | Fast coding, vision and docs",
+          "name": "gemini-helium · Daily | Fast coding, vision and docs",
           "package": "@opencode/ai/providers/google-vertex/gemini",
           "capabilities": {
             "tools": true,
             "input": ["text", "image"],
             "output": ["text"],
+            "temperature": false,
             "reasoning": {
               "supported": true,
               "effort": ["minimal", "low", "medium", "high", "xhigh"]
@@ -32,6 +380,31 @@
             "context": 1048576,
             "output": 65536
           }
+        },
+        "gemini-robotics-er-2-preview": {
+          "name": "Gemini Robotics-ER 2 Preview",
+          "package": "@opencode/ai/providers/google-vertex/gemini",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["minimal", "low", "medium", "high"]
+            }
+          },
+          "cost": {
+            "input": 2,
+            "output": 10,
+            "cache": {
+              "read": 0.2,
+              "write": 0
+            }
+          },
+          "limit": {
+            "context": 131072,
+            "output": 65536
+          }
         }
       }
     },
@@ -40,7 +413,6 @@
       "env": ["AI_MODEL_ROUTER_API_KEY"],
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": { "baseURL": "https://ai-model-router-api.eu.foundations.prod.int.hellofresh.io/v1" },
-      "discovery": { "format": "litellm" },
       "models": {
         "Fast": {
           "name": "Fast",
@@ -239,7 +611,7 @@
           }
         },
         "Claude Sonnet 5.5": {
-          "name": "Craft | Writing, UI and \u003e272k context",
+          "name": "Claude Sonnet 5.5 · Craft | Writing, UI and \u003e272k context",
           "capabilities": {
             "tools": true,
             "input": ["text", "image"],
@@ -315,7 +687,7 @@
           }
         },
         "DeepSeek V4.1 Flash": {
-          "name": "Budget | Fast router loops and images",
+          "name": "DeepSeek V4.1 Flash · Budget | Fast router loops and images",
           "capabilities": {
             "tools": true,
             "input": ["text", "image"],
@@ -518,7 +890,7 @@
           }
         },
         "GPT-6.2 Sol": {
-          "name": "Review | OpenAI second opinions",
+          "name": "GPT-6.2 Sol · Review | OpenAI second opinions",
           "capabilities": {
             "tools": true,
             "input": ["text", "image"],

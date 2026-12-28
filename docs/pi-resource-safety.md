@@ -26,7 +26,7 @@ node scripts/patch-context-mode.mjs --restore
 
 All three commands verify `package.json` (`2.2.25`), the reviewed `pi/index.js` hash in `approved-files.json`, and upstream `SHA256SUMS` without modifying package files.
 
-`pi-resources-patch` runs this verification. `pi-extensions-upgrade`, `pi-extensions-audit-fix`, and `pi-bolt-upgrade` invoke it after package changes, including failed update or audit attempts. A successful update is not reported as successful if verification fails. Do not edit installed package files by hand.
+`pi-resources-patch` runs this verification. `pi-extensions-upgrade`, `pi-extensions-audit-fix`, and `pi-bolt-upgrade` invoke it after package changes, including failed update or audit attempts. A successful update is not reported as successful if verification fails. `pi-bolt-upgrade` does not run `npm audit fix`; run `pi-extensions-audit` (read-only) or `pi-extensions-audit-fix` separately, then `pi-bolt compile` if packages changed. If `context-mode` is bumped past `2.2.25`, verification fails closed and skips compile until `approved-files.json` is reviewed. Do not edit installed package files by hand.
 
 Existing sessions do not reload code automatically. Reload or restart them when their work is complete. Do not stop active sessions just to apply these changes.
 

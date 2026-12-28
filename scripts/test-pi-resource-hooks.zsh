@@ -77,38 +77,53 @@ check_calls 4
 print 'PASS verification failure blocks success'
 printf '#!/bin/sh\nprintf "node %%s\\n" "$*" >> "$CALL_LOG"\nexit "${MOCK_NODE_EXIT:-0}"\n' > "$work/bin/node"
 : > "$CALL_LOG"
-pi-bolt-upgrade --all >/dev/null
+local out
+out=$(pi-bolt-upgrade --all)
 check_calls 4
 [[ "$(sed -n '1p' "$CALL_LOG")" == 'pi-bolt update --all' ]]
 [[ "$(sed -n '4p' "$CALL_LOG")" == 'pi-bolt compile' ]]
-print 'PASS pi-bolt-upgrade updates, verifies patch, then compiles'
+[[ "$out" == *Restart* ]]
+print 'PASS pi-bolt-upgrade updates, verifies patch, compiles, and reminds to restart'
 : > "$CALL_LOG"
 export MOCK_PI_BOLT_UPDATE_EXIT=7
 result=0
-pi-bolt-upgrade --all >/dev/null 2>&1 || result=$?
+out=$(pi-bolt-upgrade --all 2>&1) || result=$?
 [[ "$result" == 7 ]]
 check_calls 3
 ! grep -q '^pi-bolt compile$' "$CALL_LOG"
-print 'PASS pi-bolt-upgrade failed update recovers patch and skips compile'
+[[ "$out" != *Restart* ]]
+print 'PASS pi-bolt-upgrade failed update recovers patch, skips compile, and skips reminder'
 unset MOCK_PI_BOLT_UPDATE_EXIT
 : > "$CALL_LOG"
 export MOCK_NODE_EXIT=8
 result=0
-pi-bolt-upgrade >/dev/null 2>&1 || result=$?
+out=$(pi-bolt-upgrade 2>&1) || result=$?
 [[ "$result" == 8 ]]
 ! grep -q '^pi-bolt compile$' "$CALL_LOG"
-print 'PASS pi-bolt-upgrade patch failure skips compile'
+[[ "$out" != *Restart* ]]
+print 'PASS pi-bolt-upgrade patch failure skips compile and skips reminder'
 unset MOCK_NODE_EXIT
 : > "$CALL_LOG"
-pi-bolt-upgrade --help >/dev/null
+export MOCK_PI_BOLT_COMPILE_EXIT=9
+result=0
+out=$(pi-bolt-upgrade --all 2>&1) || result=$?
+[[ "$result" == 9 ]]
+check_calls 4
+[[ "$out" != *Restart* ]]
+print 'PASS pi-bolt-upgrade compile failure returns error and skips reminder'
+unset MOCK_PI_BOLT_COMPILE_EXIT
+: > "$CALL_LOG"
+out=$(pi-bolt-upgrade --help)
 [[ $(wc -l < "$CALL_LOG" | tr -d ' ') == 1 ]]
 [[ "$(sed -n '1p' "$CALL_LOG")" == 'pi-bolt update --help' ]]
-print 'PASS pi-bolt-upgrade --help skips patch and compile'
+[[ "$out" != *Restart* ]]
+print 'PASS pi-bolt-upgrade --help skips patch, compile, and reminder'
 : > "$CALL_LOG"
-pi-bolt-upgrade --models >/dev/null
+out=$(pi-bolt-upgrade --models)
 [[ $(wc -l < "$CALL_LOG" | tr -d ' ') == 1 ]]
 [[ "$(sed -n '1p' "$CALL_LOG")" == 'pi-bolt update --models' ]]
-print 'PASS pi-bolt-upgrade --models skips patch and compile'
+[[ "$out" != *Restart* ]]
+print 'PASS pi-bolt-upgrade --models skips patch, compile, and reminder'
 : > "$CALL_LOG"
 pi-bolt-upgrade --models --all >/dev/null
 check_calls 4

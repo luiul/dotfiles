@@ -94,5 +94,6 @@ pi-bolt-upgrade() {
 		return "$update_exit"
 	fi
 	(( patch_exit == 0 )) || return "$patch_exit"
-	pi-bolt compile
+	pi-bolt compile || return
+	print -P "%F{yellow}!%f Restart running Pi-Bolt sessions to use the updated build."
 }
